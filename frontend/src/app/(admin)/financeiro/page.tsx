@@ -1,16 +1,16 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, DollarSign, Search, Edit2, Trash2, ArrowUpRight, ArrowDownRight, Wallet, Plus, Filter } from 'lucide-react';
+import { TrendingUp, TrendingDown, Search, Edit2, Trash2, ArrowUpRight, ArrowDownRight, Wallet } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { RequiredMark } from '@/components/ui/RequiredMark';
-import api from '@/services/api';
+import api, { getApiErrorMessage } from '@/services/api';
 import {
   FinancialRecord,
+  Client,
   FinancialType,
   FinancialPaymentMethod,
   FinancialStatus,
-  FINANCIAL_TYPE_LABELS,
   FINANCIAL_METHOD_LABELS,
   FINANCIAL_STATUS_LABELS
 } from '@/types';
@@ -38,7 +38,7 @@ const maskDate = (value: string) => {
 };
 
 const maskCurrency = (value: string) => {
-  let v = value.replace(/\D/g, '');
+  const v = value.replace(/\D/g, '');
   if (!v) return '';
   return (Number(v) / 100).toLocaleString('pt-BR', {
     minimumFractionDigits: 2,
@@ -94,6 +94,9 @@ export default function FinanceiroPage() {
   const [formData, setFormData] = useState<FinancialForm>(emptyForm);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ personName?: string; amount?: string; date?: string }>({});
+  const [suppliers, setSuppliers] = useState<{ id: string; name: string }[]>([]);
+  const [clientsList, setClientsList] = useState<{ id: string; name: string }[]>([]);
+  const [isPersonDropdownOpen, setIsPersonDropdownOpen] = useState(false);
 
   const fetchRecords = async () => {
     try {
@@ -107,9 +110,21 @@ export default function FinanceiroPage() {
     }
   };
 
+  const fetchContacts = async () => {
+    try {
+      const { data } = await api.get<Client[]>('/clients');
+      const all = data || [];
+      setSuppliers(all.filter((client) => client.contactType === 'Fornecedor'));
+      setClientsList(all.filter((client) => client.contactType !== 'Fornecedor'));
+    } catch (err) {
+      console.error('Erro ao buscar contatos:', err);
+    }
+  };
+
   useEffect(() => {
     const timeout = window.setTimeout(() => {
       void fetchRecords();
+      void fetchContacts();
     }, 0);
     return () => window.clearTimeout(timeout);
   }, []);
@@ -150,6 +165,17 @@ export default function FinanceiroPage() {
       const errors: { personName?: string; amount?: string; date?: string } = {};
       if (!formData.personName || !formData.personName.trim()) {
         errors.personName = formData.type === 'REVENUE' ? 'O nome do cliente é obrigatório.' : 'O nome do fornecedor é obrigatório.';
+      } else {
+        const listToCheck = formData.type === 'REVENUE' ? clientsList : suppliers;
+        const exists = listToCheck.some(
+          (c) => c.name.trim().toLowerCase() === formData.personName.trim().toLowerCase()
+        );
+        if (!exists) {
+          errors.personName =
+            formData.type === 'REVENUE'
+              ? 'É obrigatório selecionar um cliente cadastrado existente no sistema.'
+              : 'É obrigatório selecionar um fornecedor cadastrado existente no sistema.';
+        }
       }
       if (!formData.amount || !formData.amount.trim()) {
         errors.amount = 'O valor é obrigatório.';
@@ -183,14 +209,10 @@ export default function FinanceiroPage() {
 
       setIsModalOpen(false);
       fetchRecords();
-    } catch (err: any) {
-      console.warn('Erro ao salvar lançamento financeiro:', err.response?.data?.message || err.message);
-      const backendMsg = err.response?.data?.message;
-      if (Array.isArray(backendMsg)) {
-        setErrorMsg(backendMsg.join('. '));
-      } else {
-        setErrorMsg(backendMsg || 'Erro ao salvar lançamento financeiro.');
-      }
+    } catch (err) {
+      const message = getApiErrorMessage(err, 'Erro ao salvar lançamento financeiro.');
+      console.warn('Erro ao salvar lançamento financeiro:', message);
+      setErrorMsg(message);
     }
   };
 
@@ -222,14 +244,6 @@ export default function FinanceiroPage() {
 
   const saldoLiquido = totalReceitas - totalDespesas;
 
-  const aReceber = records
-    .filter((r) => r.type === 'REVENUE' && r.status === 'PENDING')
-    .reduce((acc, curr) => acc + Number(curr.amount || 0), 0);
-
-  const aPagar = records
-    .filter((r) => r.type === 'EXPENSE' && r.status === 'PENDING')
-    .reduce((acc, curr) => acc + Number(curr.amount || 0), 0);
-
   // Filtragem da tabela
   const filteredRecords = records.filter((rec) => {
     // Filtros por dropdown/search
@@ -252,78 +266,69 @@ export default function FinanceiroPage() {
       {/* Cards KPI / Resumo Financeiro */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Receitas Card */}
-        <div className="bg-surface-container-lowest p-6 rounded-xl relative overflow-hidden group border border-slate-100 shadow-xs">
+        <div className="bg-surface-container-lowest p-6 rounded-xl relative overflow-hidden group">
           <div className="absolute top-0 left-0 w-1 h-full bg-emerald-500"></div>
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Total Receitas</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">Total Receitas</p>
               <h3 className="text-3xl font-extrabold text-slate-900 font-headline">R$ {formatCurrency(totalReceitas)}</h3>
             </div>
-            <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
-              <TrendingUp className="w-5 h-5" />
+            <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+              <TrendingUp className="w-6 h-6" />
             </div>
           </div>
-          <p className="mt-3 text-[11px] text-slate-500 flex items-center gap-1">
-            <span className="text-emerald-600 font-bold">R$ {formatCurrency(aReceber)}</span> pendentes a receber
-          </p>
         </div>
 
         {/* Despesas Card */}
-        <div className="bg-surface-container-lowest p-6 rounded-xl relative overflow-hidden group border border-slate-100 shadow-xs">
+        <div className="bg-surface-container-lowest p-6 rounded-xl relative overflow-hidden group">
           <div className="absolute top-0 left-0 w-1 h-full bg-red-500"></div>
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Total Despesas</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">Total Despesas</p>
               <h3 className="text-3xl font-extrabold text-slate-900 font-headline">R$ {formatCurrency(totalDespesas)}</h3>
             </div>
-            <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center text-red-600 shrink-0">
-              <TrendingDown className="w-5 h-5" />
+            <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center text-red-600 shrink-0">
+              <TrendingDown className="w-6 h-6" />
             </div>
           </div>
-          <p className="mt-3 text-[11px] text-slate-500 flex items-center gap-1">
-            <span className="text-red-600 font-bold">R$ {formatCurrency(aPagar)}</span> contas a pagar
-          </p>
         </div>
 
         {/* Saldo Líquido Card */}
-        <div className="bg-surface-container-lowest p-6 rounded-xl relative overflow-hidden group border border-slate-100 shadow-xs">
+        <div className="bg-surface-container-lowest p-6 rounded-xl relative overflow-hidden group">
           <div className={`absolute top-0 left-0 w-1 h-full ${saldoLiquido >= 0 ? 'bg-slate-900' : 'bg-red-600'}`}></div>
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Saldo Líquido</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">Saldo Líquido</p>
               <h3 className={`text-3xl font-extrabold font-headline ${saldoLiquido >= 0 ? 'text-slate-900' : 'text-red-600'}`}>
                 R$ {formatCurrency(saldoLiquido)}
               </h3>
             </div>
-            <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 shrink-0">
-              <Wallet className="w-5 h-5" />
+            <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 shrink-0">
+              <Wallet className="w-6 h-6" />
             </div>
           </div>
-          <p className="mt-3 text-[11px] text-slate-500">
-            {saldoLiquido >= 0 ? 'Balanço financeiro positivo' : 'Déficit financeiro no período'}
-          </p>
         </div>
       </section>
 
       {/* Busca e Filtros */}
-      <section className="bg-surface-container-low p-6 rounded-xl border border-slate-200">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="md:col-span-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+      <section className="bg-surface-container-low p-6 rounded-xl border border-white">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div className="md:col-span-5 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-on-surface-variant" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-slate-400 transition-all placeholder:text-slate-400 outline-none text-slate-800"
+              className="w-full pl-10 pr-4 py-2.5 bg-surface-container-lowest border-none rounded-lg text-sm focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-on-surface-variant/50 outline-none text-slate-800"
               placeholder="Buscar cliente, fornecedor ou descrição..."
               type="text"
             />
           </div>
 
-          <div>
+          <div className="md:col-span-3">
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
-              className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-slate-400 transition-all text-slate-700 outline-none"
+              className="w-full px-4 py-2.5 bg-surface-container-lowest border-none rounded-lg text-sm focus:ring-2 focus:ring-primary/20 transition-all text-slate-700 outline-none cursor-pointer font-medium"
             >
               <option value="">Todos os Tipos (Receita / Despesa)</option>
               <option value="REVENUE">Receita (Entrada)</option>
@@ -331,24 +336,24 @@ export default function FinanceiroPage() {
             </select>
           </div>
 
-          <div>
+          <div className="md:col-span-2">
             <select
               value={filterMethod}
               onChange={(e) => setFilterMethod(e.target.value)}
-              className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-slate-400 transition-all text-slate-700 outline-none"
+              className="w-full px-4 py-2.5 bg-surface-container-lowest border-none rounded-lg text-sm focus:ring-2 focus:ring-primary/20 transition-all text-slate-700 outline-none cursor-pointer"
             >
-              <option value="">Todos os Métodos</option>
+              <option value="">Método de Pagamento</option>
               {Object.entries(FINANCIAL_METHOD_LABELS).map(([key, label]) => (
                 <option key={key} value={key}>{label}</option>
               ))}
             </select>
           </div>
 
-          <div>
+          <div className="md:col-span-2">
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-slate-400 transition-all text-slate-700 outline-none"
+              className="w-full px-4 py-2.5 bg-surface-container-lowest border-none rounded-lg text-sm focus:ring-2 focus:ring-primary/20 transition-all text-slate-700 outline-none cursor-pointer"
             >
               <option value="">Todos os Status</option>
               {Object.entries(FINANCIAL_STATUS_LABELS).map(([key, label]) => (
@@ -360,11 +365,11 @@ export default function FinanceiroPage() {
       </section>
 
       {/* Tabela de Lançamentos Financeiros */}
-      <section className="bg-white rounded-xl shadow-xs overflow-hidden border border-slate-200">
+      <section className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden border border-slate-100">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[800px]">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200">
+              <tr className="bg-slate-50 border-b border-slate-100">
                 <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">Tipo</th>
                 <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">Pessoa / Cliente / Fornecedor</th>
                 <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">Descrição</th>
@@ -509,17 +514,97 @@ export default function FinanceiroPage() {
             </div>
           </div>
 
-          <div>
+          {/* Campo com busca dinâmica e digitação (Autocomplete / Combobox) */}
+          <div className="relative">
             <label className="block text-sm font-medium text-slate-700 mb-1">
               {formData.type === 'REVENUE' ? 'Cliente' : 'Fornecedor'} <RequiredMark />
             </label>
-            <input
-              type="text"
-              value={formData.personName}
-              onChange={(e) => setFormData({ ...formData, personName: e.target.value })}
-              placeholder={formData.type === 'REVENUE' ? 'Nome do cliente' : 'Nome do fornecedor'}
-              className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-slate-400 text-slate-800"
-            />
+            <div className="relative">
+              <input
+                type="text"
+                value={formData.personName}
+                onFocus={() => setIsPersonDropdownOpen(true)}
+                onChange={(e) => {
+                  setFormData({ ...formData, personName: e.target.value });
+                  setIsPersonDropdownOpen(true);
+                  if (fieldErrors.personName) setFieldErrors({ ...fieldErrors, personName: undefined });
+                }}
+                placeholder={
+                  formData.type === 'REVENUE'
+                    ? 'Digite o nome do cliente ou selecione na lista...'
+                    : 'Digite o nome do fornecedor ou selecione na lista...'
+                }
+                className="w-full pl-4 pr-10 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-slate-400 text-slate-800 bg-white"
+              />
+              {formData.personName && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFormData({ ...formData, personName: '' });
+                    setIsPersonDropdownOpen(true);
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs px-1"
+                  title="Limpar"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            {/* Dropdown com as correspondências filtradas dinamicamente */}
+            {isPersonDropdownOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setIsPersonDropdownOpen(false)}
+                />
+                <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-lg shadow-xl z-50 max-h-56 overflow-y-auto divide-y divide-slate-100">
+                  <div className="p-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider bg-slate-50 flex items-center justify-between">
+                    <span>
+                      {formData.type === 'REVENUE' ? 'Clientes Cadastrados' : 'Fornecedores Cadastrados'}
+                    </span>
+                    <span>
+                      {
+                        (formData.type === 'REVENUE' ? clientsList : suppliers).filter((item) =>
+                          item.name.toLowerCase().includes(formData.personName.toLowerCase())
+                        ).length
+                      } encontradas
+                    </span>
+                  </div>
+
+                  {(() => {
+                    const currentList = formData.type === 'REVENUE' ? clientsList : suppliers;
+                    const matches = currentList.filter((item) =>
+                      item.name.toLowerCase().includes(formData.personName.toLowerCase())
+                    );
+
+                    if (matches.length === 0) {
+                      return (
+                        <div className="p-3 text-xs text-red-600 bg-red-50 text-center font-medium">
+                          Nenhum {formData.type === 'REVENUE' ? 'cliente' : 'fornecedor'} encontrado. É obrigatório selecionar um {formData.type === 'REVENUE' ? 'cliente' : 'fornecedor'} já cadastrado no sistema.
+                        </div>
+                      );
+                    }
+
+                    return matches.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setFormData({ ...formData, personName: item.name });
+                          setIsPersonDropdownOpen(false);
+                          if (fieldErrors.personName) setFieldErrors({ ...fieldErrors, personName: undefined });
+                        }}
+                        className="w-full text-left px-4 py-2.5 text-sm text-slate-800 hover:bg-blue-50 hover:text-blue-700 flex items-center justify-between transition-colors cursor-pointer"
+                      >
+                        <span className="font-medium">{item.name}</span>
+                        <span className="text-[11px] text-slate-400 font-normal">Selecionar</span>
+                      </button>
+                    ));
+                  })()}
+                </div>
+              </>
+            )}
             {fieldErrors.personName && <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.personName}</p>}
           </div>
 

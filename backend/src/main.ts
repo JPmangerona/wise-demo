@@ -4,7 +4,7 @@ import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
-  console.log('⏳ Iniciando backend...');
+  console.log('Iniciando backend...');
   console.log('PORT env:', process.env.PORT);
 
   const app = await NestFactory.create(AppModule);
@@ -37,10 +37,10 @@ async function bootstrap() {
   // No Railway o target port configurado é 5000; localmente usa PORT ou 3002
   const port = process.env.RAILWAY_ENVIRONMENT ? 5000 : (process.env.PORT || 3002);
   await app.listen(port, '0.0.0.0');
-  console.log(`🚀 Backend rodando na porta ${port} no host 0.0.0.0`);
+  console.log(`Backend rodando na porta ${port} no host 0.0.0.0`);
 }
 
 bootstrap().catch((err) => {
-  console.error('❌ Falha ao iniciar o backend:', err);
+  console.error('Falha ao iniciar o backend:', err);
   process.exit(1);
 });

@@ -4,19 +4,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Users,
-  TrendingUp,
-  TrendingDown,
   CheckSquare,
   Calendar,
-  Settings,
   LogOut,
   ChevronLeft,
   ChevronRight,
   FileText,
-  Contact,
   Scale,
-  DollarSign,
-  ChartNoAxesCombined
+  DollarSign
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -32,9 +27,7 @@ export function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
     { href: '/tarefa', label: 'Tarefa', icon: CheckSquare, category: 'Operacional' },
     { href: '/processos', label: 'Processos', icon: Scale, category: 'Operacional' },
     { href: '/movimentacoes', label: 'Movimentações', icon: FileText, category: 'Operacional' },
-    // { href: '/usuarios', label: 'Usuários', icon: Contact, category: 'Contatos' },
     { href: '/contatos', label: 'Contatos', icon: Users, category: 'Contatos' },
-    // { href: '/relatorios', label: 'Relatórios', icon: ChartNoAxesCombined, category: 'Financeiro' },
     { href: '/financeiro', label: 'Financeiro', icon: DollarSign, category: 'Financeiro' },
   ];
 
@@ -102,17 +95,6 @@ export function Sidebar({ isCollapsed, setIsCollapsed }: SidebarProps) {
 
       {/* Footer / Profile */}
       <div className="px-3 mt-auto space-y-1">
-        {/* 
-        <Link
-          href="/settings"
-          className={`flex items-center gap-3 px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 rounded-lg transition-colors group ${isCollapsed ? 'justify-center px-0' : ''}`}
-          title={isCollapsed ? 'Configurações' : undefined}
-        >
-          <Settings className="w-5 h-5 shrink-0 text-slate-400 group-hover:text-slate-900" />
-          {!isCollapsed && <span>Configurações</span>}
-        </Link>
-        */}
-
         <div className={`pt-4 mt-4 border-t border-slate-200 flex items-center ${isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'}`}>
           <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold shrink-0">
             JD

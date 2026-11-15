@@ -1,7 +1,7 @@
 import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
 import { UserEntity } from '../../users/entities/user.entity';
 
-@Entity({ name: 'clients' })
+@Entity({ name: 'contacts' })
 export class ClientEntity {
     @PrimaryGeneratedColumn('uuid')
     id: string;
@@ -44,6 +44,9 @@ export class ClientEntity {
 
     @Column({ name: 'person_type', length: 15, nullable: true })
     personType: string;
+
+    @Column({ name: 'contact_type', length: 20, default: 'Cliente', nullable: true })
+    contactType: string;
 
     @Column({ name: 'birth_date', type: 'date', nullable: true })
     birthDate: Date;

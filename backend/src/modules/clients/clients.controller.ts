@@ -4,9 +4,9 @@ import { CreateClientDto } from './dto/create-client.dto';
 import { UpdateClientDto } from './dto/update-client.dto';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 
-@ApiTags('Clients')
+@ApiTags('Contacts')
 @ApiBearerAuth()
-@Controller('clients')
+@Controller(['clients', 'contacts'])
 export class ClientsController {
     constructor(
         private readonly clientsService: ClientsService,

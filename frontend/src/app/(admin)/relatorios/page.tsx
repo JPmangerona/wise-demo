@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, ArrowDownRight, DollarSign, Download, Filter, FileText } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight, DollarSign, Download, FileText } from 'lucide-react';
 import api from '@/services/api';
-import { Revenue, Expense, EXPENSE_METHOD_LABELS } from '@/types';
+import { FinancialRecord, FINANCIAL_METHOD_LABELS } from '@/types';
 
 const formatCurrency = (val: number) =>
   val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -11,19 +11,18 @@ const formatCurrency = (val: number) =>
 const monthNamesAbbr = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
 export default function RelatoriosPage() {
-  const [revenues, setRevenues] = useState<Revenue[]>([]);
-  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [revenues, setRevenues] = useState<FinancialRecord[]>([]);
+  const [expenses, setExpenses] = useState<FinancialRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [periodFilter, setPeriodFilter] = useState('Este Ano');
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const { data } = await api.get('/financial');
+        const { data } = await api.get<FinancialRecord[]>('/financial');
         const records = data || [];
-        setRevenues(records.filter((r: any) => r.type === 'REVENUE'));
-        setExpenses(records.filter((r: any) => r.type === 'EXPENSE'));
+        setRevenues(records.filter((record) => record.type === 'REVENUE'));
+        setExpenses(records.filter((record) => record.type === 'EXPENSE'));
       } catch (err) {
         console.error('Erro ao carregar dados de relatórios:', err);
       } finally {
@@ -70,7 +69,7 @@ export default function RelatoriosPage() {
   // Despesas por método de pagamento
   const expenseByMethodMap: Record<string, number> = {};
   expenses.forEach((exp) => {
-    const label = EXPENSE_METHOD_LABELS[exp.paymentMethod] || exp.paymentMethod || 'Outros';
+    const label = FINANCIAL_METHOD_LABELS[exp.paymentMethod] || exp.paymentMethod || 'Outros';
     expenseByMethodMap[label] = (expenseByMethodMap[label] || 0) + Number(exp.amount || 0);
   });
 
@@ -85,33 +84,13 @@ export default function RelatoriosPage() {
 
   return (
     <div className="p-8 space-y-8 max-w-7xl mx-auto">
-      {/* Filtros e periódo */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-2xl border border-slate-100 shadow-xs">
-        <div className="flex items-center gap-2">
-          <div className="bg-blue-50 p-2 rounded-lg text-blue-600">
-            <Filter className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-slate-800">Filtros de Período</h3>
-            <p className="text-xs text-slate-500">Visualização de dados consolidados do backend</p>
-          </div>
-        </div>
-        <div className="flex gap-2 w-full sm:w-auto">
-          <select
-            value={periodFilter}
-            onChange={(e) => setPeriodFilter(e.target.value)}
-            className="bg-slate-50 border border-slate-200 text-sm rounded-lg px-4 py-2 text-slate-700 outline-none focus:border-blue-500 w-full sm:w-auto cursor-pointer"
-          >
-            <option>Este Ano</option>
-            <option>Últimos 6 Meses</option>
-          </select>
-          <button
-            onClick={() => window.print()}
-            className="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-slate-700 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer"
-          >
-            <Download className="w-4 h-4" /> Exportar
-          </button>
-        </div>
+      <div className="flex justify-end">
+        <button
+          onClick={() => window.print()}
+          className="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-slate-700 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer"
+        >
+          <Download className="w-4 h-4" /> Exportar
+        </button>
       </div>
 
       {/* Cards KPI */}

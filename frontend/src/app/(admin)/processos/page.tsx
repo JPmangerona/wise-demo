@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
-  Scale,
   Edit2,
   Search,
   Trash2,
@@ -11,15 +10,14 @@ import {
   Activity,
   AlertCircle,
   CheckCircle2,
-  ChevronDown,
   FileText,
   Plus,
   Calendar
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { RequiredMark } from '@/components/ui/RequiredMark';
-import api from '@/services/api';
-import { User, Client, Process, ProcessStatus, PROCESS_STATUS_LABELS } from '@/types';
+import api, { getApiErrorMessage } from '@/services/api';
+import { Client, Process, ProcessStatus, PROCESS_STATUS_LABELS } from '@/types';
 import {
   getStoredProcessGroups,
   addMovementToProcessGroup,
@@ -54,7 +52,6 @@ const emptyForm: ProcessForm = {
 
 export default function ProcessosPage() {
   const [processes, setProcesses] = useState<Process[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -65,7 +62,6 @@ export default function ProcessosPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [formData, setFormData] = useState<ProcessForm>(emptyForm);
-  const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ cnj?: string; title?: string }>({});
 
@@ -75,7 +71,6 @@ export default function ProcessosPage() {
   const [storedGroups, setStoredGroups] = useState<ProcessGroup[]>([]);
 
   const [newMovDate, setNewMovDate] = useState('25/08/2026, 10:35');
-  const [newMovOrigin, setNewMovOrigin] = useState('Manual');
   const [newMovDescription, setNewMovDescription] = useState('');
 
   const [syncingInfosimples, setSyncingInfosimples] = useState(false);
@@ -99,12 +94,10 @@ export default function ProcessosPage() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [usersResponse, processesResponse, clientsResponse] = await Promise.all([
-        api.get('/users'),
+      const [processesResponse, clientsResponse] = await Promise.all([
         api.get('/processes'),
         api.get('/clients'),
       ]);
-      setUsers(usersResponse.data);
       setProcesses(processesResponse.data);
       setClients(clientsResponse.data);
     } catch (err) {
@@ -136,7 +129,6 @@ export default function ProcessosPage() {
   }, []);
 
   // ---- Helpers ----
-  const getUserName = (id?: string) => users.find((u) => u.id === id)?.name || '-';
   const getClientName = (id?: string) => clients.find((c) => c.id === id)?.name || '-';
 
   // ---- Handlers de Processos ----
@@ -198,26 +190,20 @@ export default function ProcessosPage() {
         userIds: formData.userIds.length > 0 ? formData.userIds : undefined,
       };
 
-      let savedId = editingProcess?.id;
       if (editingProcess) {
         await api.put(`/processes/${editingProcess.id}`, payload);
       } else {
-        const res = await api.post('/processes', payload);
-        savedId = res.data?.id;
+        await api.post('/processes', payload);
       }
 
 
 
       setIsModalOpen(false);
       fetchData();
-    } catch (err: any) {
-      console.warn('Erro ao salvar processo:', err.response?.data?.message || err.message);
-      const backendMsg = err.response?.data?.message;
-      if (Array.isArray(backendMsg)) {
-        setErrorMsg(backendMsg.join('. '));
-      } else {
-        setErrorMsg(backendMsg || 'Erro ao salvar processo.');
-      }
+    } catch (err) {
+      const message = getApiErrorMessage(err, 'Erro ao salvar processo.');
+      console.warn('Erro ao salvar processo:', message);
+      setErrorMsg(message);
     }
   };
 
@@ -250,7 +236,6 @@ export default function ProcessosPage() {
     const hours = now.getHours().toString().padStart(2, '0');
     const minutes = now.getMinutes().toString().padStart(2, '0');
     setNewMovDate(`${day}/${month}/${year}, ${hours}:${minutes}`);
-    setNewMovOrigin('Manual');
     setNewMovDescription('');
     setIsMovementsModalOpen(true);
   };
@@ -259,20 +244,11 @@ export default function ProcessosPage() {
     if (!selectedProcessForMovements || !newMovDescription.trim()) return;
 
     const process = selectedProcessForMovements;
-    const clientName = getClientName(process.clientId);
-    const adverseParty = process.adverseParty || '-';
-    const courtCity = `${process.tribunal || '-'} - ${process.vara || '-'}`;
-    const processName = process.title || process.cnj || 'Sem Título';
-
     try {
       await addMovementToProcessGroup(
         process.id,
-        processName,
-        clientName,
-        adverseParty,
-        courtCity,
         newMovDate || '25/08/2026, 10:35',
-        (newMovOrigin || 'MANUAL').toUpperCase() as any,
+        'MANUAL',
         newMovDescription.trim()
       );
 
@@ -328,11 +304,6 @@ export default function ProcessosPage() {
         return;
       }
 
-      const clientName = getClientName(process.clientId);
-      const adverseParty = process.adverseParty || '-';
-      const courtCity = `${process.tribunal || '-'} - ${process.vara || '-'}`;
-      const processName = process.title || process.cnj || 'Sem Título';
-
       const groups = await getStoredProcessGroups();
       const group = groups.find(g => g.id === process.id);
       const existing = group?.movements || [];
@@ -352,10 +323,6 @@ export default function ProcessosPage() {
         if (!isDuplicate) {
           await addMovementToProcessGroup(
             process.id,
-            processName,
-            clientName,
-            adverseParty,
-            courtCity,
             formattedDate,
             'API_INFOSIMPLES',
             desc
@@ -367,9 +334,9 @@ export default function ProcessosPage() {
       setStoredGroups(await getStoredProcessGroups());
       setSyncStatus(`Sucesso! ${importedCount} novas movimentações importadas.`);
       setTimeout(() => setSyncStatus(null), 4000);
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      setSyncStatus(`Erro: ${err.response?.data?.message || err.message}`);
+      setSyncStatus(`Erro: ${getApiErrorMessage(err, 'Falha ao sincronizar com a Infosimples.')}`);
       setTimeout(() => setSyncStatus(null), 4000);
     } finally {
       setSyncingInfosimples(false);
@@ -392,11 +359,6 @@ export default function ProcessosPage() {
         return;
       }
 
-      const clientName = getClientName(process.clientId);
-      const adverseParty = process.adverseParty || '-';
-      const courtCity = `${process.tribunal || '-'} - ${process.vara || '-'}`;
-      const processName = process.title || process.cnj || 'Sem Título';
-
       const groups = await getStoredProcessGroups();
       const group = groups.find(g => g.id === process.id);
       const existing = group?.movements || [];
@@ -416,10 +378,6 @@ export default function ProcessosPage() {
         if (!isDuplicate) {
           await addMovementToProcessGroup(
             process.id,
-            processName,
-            clientName,
-            adverseParty,
-            courtCity,
             formattedDate,
             'API_DATAJUD',
             desc
@@ -431,9 +389,9 @@ export default function ProcessosPage() {
       setStoredGroups(await getStoredProcessGroups());
       setSyncStatus(`Sucesso! ${importedCount} novas movimentações importadas.`);
       setTimeout(() => setSyncStatus(null), 4000);
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      setSyncStatus(`Erro: ${err.response?.data?.message || err.message}`);
+      setSyncStatus(`Erro: ${getApiErrorMessage(err, 'Falha ao sincronizar com o DataJud.')}`);
       setTimeout(() => setSyncStatus(null), 4000);
     } finally {
       setSyncingDatajud(false);
@@ -742,7 +700,7 @@ export default function ProcessosPage() {
       </Modal>
 
       {/* ---- Modal Criar/Editar Processo ---- */}
-      <Modal isOpen={isModalOpen} onClose={() => { setIsModalOpen(false); setIsUserDropdownOpen(false); }} title={editingProcess ? 'Editar Processo' : 'Adicionar Novo Processo'}>
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingProcess ? 'Editar Processo' : 'Adicionar Novo Processo'}>
         <div className="space-y-4">
           {errorMsg && (
             <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm font-medium border border-red-100">
@@ -811,7 +769,7 @@ export default function ProcessosPage() {
             <textarea placeholder="Detalhes da causa..." value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none min-h-24 resize-y" />
           </div>
 
-          <Actions onCancel={() => { setIsModalOpen(false); setIsUserDropdownOpen(false); }} onConfirm={handleSave} label="Salvar Processo" />
+          <Actions onCancel={() => setIsModalOpen(false)} onConfirm={handleSave} label="Salvar Processo" />
         </div>
       </Modal>
 

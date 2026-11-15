@@ -37,22 +37,6 @@ export interface Task {
 // ---- AGENDA (Events) ----
 export type AgendaCategory = 'MEETING' | 'HEARING' | 'DEADLINE' | 'TASK' | 'OTHER';
 
-export const AGENDA_CATEGORY_LABELS: Record<AgendaCategory, string> = {
-  MEETING: 'Reunião',
-  HEARING: 'Audiência',
-  DEADLINE: 'Prazo',
-  TASK: 'Tarefa',
-  OTHER: 'Outros',
-};
-
-export const AGENDA_CATEGORY_COLORS: Record<AgendaCategory, string> = {
-  MEETING: 'bg-blue-600',
-  HEARING: 'bg-purple-600',
-  DEADLINE: 'bg-red-600',
-  TASK: 'bg-green-600',
-  OTHER: 'bg-slate-400',
-};
-
 export interface AgendaEvent {
   id: string;
   title: string;
@@ -72,11 +56,6 @@ export interface AgendaEvent {
 export type FinancialType = 'REVENUE' | 'EXPENSE';
 export type FinancialPaymentMethod = 'PIX' | 'BOLETO' | 'TRANSFER' | 'CREDIT_CARD' | 'CASH';
 export type FinancialStatus = 'PENDING' | 'PAID' | 'OVERDUE' | 'CANCELED';
-
-export const FINANCIAL_TYPE_LABELS: Record<FinancialType, string> = {
-  REVENUE: 'Receita',
-  EXPENSE: 'Despesa',
-};
 
 export const FINANCIAL_METHOD_LABELS: Record<FinancialPaymentMethod, string> = {
   PIX: 'PIX',
@@ -108,19 +87,6 @@ export interface FinancialRecord {
   updatedAt: string;
 }
 
-// Aliases mantidos para compatibilidade se necessário
-export type RevenuePaymentMethod = FinancialPaymentMethod;
-export type RevenueStatus = FinancialStatus;
-export const REVENUE_METHOD_LABELS = FINANCIAL_METHOD_LABELS;
-export const REVENUE_STATUS_LABELS = FINANCIAL_STATUS_LABELS;
-export type Revenue = FinancialRecord;
-
-export type ExpensePaymentMethod = FinancialPaymentMethod;
-export type ExpenseStatus = FinancialStatus;
-export const EXPENSE_METHOD_LABELS = FINANCIAL_METHOD_LABELS;
-export const EXPENSE_STATUS_LABELS = FINANCIAL_STATUS_LABELS;
-export type Expense = FinancialRecord;
-
 // ---- CONTATOS / CLIENTES (Clients) ----
 export interface Client {
   id: string;
@@ -129,6 +95,7 @@ export interface Client {
   phone?: string;
   cpfCnpj?: string;
   personType?: string;
+  contactType?: 'Cliente' | 'Fornecedor' | string;
   birthDate?: string;
   address?: string;
   addressNumber?: string;

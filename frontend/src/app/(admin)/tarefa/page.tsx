@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { CheckCircle, CheckSquare, Clock, Edit2, Search, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { RequiredMark } from '@/components/ui/RequiredMark';
-import api from '@/services/api';
+import api, { getApiErrorMessage } from '@/services/api';
 import { Task, TaskPriority, TaskStatus, TASK_PRIORITY_LABELS, TASK_STATUS_LABELS, User } from '@/types';
 
 interface TaskForm {
@@ -123,9 +123,10 @@ export default function Tarefas() {
 
       setIsModalOpen(false);
       fetchData();
-    } catch (err: any) {
-      console.warn('Erro ao salvar tarefa:', err.response?.data?.message || err.message);
-      setErrorMsg(err.response?.data?.message || 'Erro ao salvar tarefa.');
+    } catch (err) {
+      const message = getApiErrorMessage(err, 'Erro ao salvar tarefa.');
+      console.warn('Erro ao salvar tarefa:', message);
+      setErrorMsg(message);
     }
   };
 
@@ -186,7 +187,6 @@ export default function Tarefas() {
             <thead>
               <tr className="bg-slate-50 border-b border-slate-100">
                 <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Tarefa</th>
-                {/* <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Responsável</th> */}
                 <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Prioridade</th>
                 <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant text-center">Status</th>
                 <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant text-right">Ações</th>
@@ -203,7 +203,6 @@ export default function Tarefas() {
                     <span className="text-sm font-bold text-slate-900 block">{task.title}</span>
                     <span className="text-xs text-slate-500">{task.description || task.id}</span>
                   </td>
-                  {/* <td className="px-6 py-4"><span className="text-sm text-slate-700">{getUserName(task.assignedToId)}</span></td> */}
                   <td className="px-6 py-4">
                     <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${task.priority === 'HIGH' ? 'bg-red-50 text-red-700' : task.priority === 'MEDIUM' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'}`}>
                       {TASK_PRIORITY_LABELS[task.priority]}
@@ -243,13 +242,6 @@ export default function Tarefas() {
             <textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none min-h-24" />
           </div>
           <div className="grid grid-cols-2 gap-4">
-            {/* <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Responsável</label>
-              <select value={formData.assignedToId} onChange={(e) => setFormData({ ...formData, assignedToId: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white">
-                <option value="">Sem responsável</option>
-                {users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
-              </select>
-            </div> */}
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Prioridade</label>
               <select value={formData.priority} onChange={(e) => setFormData({ ...formData, priority: e.target.value as TaskPriority })} className={`w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none ${priorityColors[formData.priority]}`}>

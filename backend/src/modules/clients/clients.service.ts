@@ -10,46 +10,26 @@ export class ClientsService {
         private readonly clientsRepository: ClientsRepository,
     ) { }
 
-    private async resolveMockUser(user: any): Promise<any> {
-        const activeUser = { ...user };
-        if (activeUser.companyId === 'mock-company-id') {
-            const dbCompanyId = await this.clientsRepository.findFirstCompanyId();
-            if (dbCompanyId) {
-                activeUser.companyId = dbCompanyId;
-            }
-        }
-        if (activeUser.id === 'mock-user-id') {
-            const dbUserId = await this.clientsRepository.findFirstUserId(activeUser.companyId);
-            if (dbUserId) {
-                activeUser.id = dbUserId;
-            }
-        }
-        return activeUser;
-    }
-
     async findAll(user: any) {
-        const activeUser = await this.resolveMockUser(user);
-        if (!activeUser || activeUser.companyId === 'mock-company-id') {
+        if (!user?.companyId) {
             throw new ForbiddenException('Você precisa estar associado a uma empresa para listar os contatos');
         }
-        return this.clientsRepository.findAll({ companyId: activeUser.companyId });
+        return this.clientsRepository.findAll({ companyId: user.companyId });
     }
 
     async findOne(id: string, user: any) {
-        const activeUser = await this.resolveMockUser(user);
-        if (!activeUser || activeUser.companyId === 'mock-company-id') {
+        if (!user?.companyId) {
             throw new ForbiddenException('Você precisa estar associado a uma empresa para buscar um contato');
         }
         const client = await this.clientsRepository.findById(id);
-        if (client.companyId !== activeUser.companyId) {
+        if (client.companyId !== user.companyId) {
             throw new ForbiddenException('Você não tem permissão para acessar este contato');
         }
         return client;
     }
 
     async create(createClientDto: CreateClientDto, user: any) {
-        const activeUser = await this.resolveMockUser(user);
-        if (!activeUser || activeUser.companyId === 'mock-company-id') {
+        if (!user?.companyId) {
             throw new ForbiddenException('Você precisa estar associado a uma empresa para adicionar um contato');
         }
 
@@ -60,9 +40,8 @@ export class ClientsService {
             hashedPassword = await bcrypt.hash(createClientDto.password, 10);
         }
 
-        // Associa o contato automaticamente à empresa resolvida do usuário
-        createClientDto.companyId = activeUser.companyId;
-        createClientDto.userId = activeUser.id;
+        createClientDto.companyId = user.companyId;
+        createClientDto.userId = user.id;
 
         return this.clientsRepository.create(createClientDto, hashedPassword);
     }

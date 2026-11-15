@@ -56,6 +56,10 @@ export class CreateClientDto {
   personType?: string;
 
   @IsOptional()
+  @IsString()
+  contactType?: string;
+
+  @IsOptional()
   @IsDateString()
   birthDate?: Date;
 

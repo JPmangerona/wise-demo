@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Clock, MapPin, ChevronLeft, ChevronRight, ChevronDown, Video, Edit2, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { RequiredMark } from '@/components/ui/RequiredMark';
-import api from '@/services/api';
+import api, { getApiErrorMessage } from '@/services/api';
 import { AgendaCategory, AgendaEvent } from '@/types';
 
 interface Event {
@@ -151,9 +151,9 @@ export default function Agenda() {
 
       setIsModalOpen(false);
       fetchEvents();
-    } catch (err: any) {
+    } catch (err) {
       console.error('Erro ao salvar evento:', err);
-      setErrorMsg(err.response?.data?.message || 'Erro inesperado ao salvar o evento.');
+      setErrorMsg(getApiErrorMessage(err, 'Erro inesperado ao salvar o evento.'));
     }
   };
 

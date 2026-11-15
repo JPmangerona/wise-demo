@@ -1,5 +1,19 @@
 import axios from 'axios';
 
+interface ApiErrorBody {
+  message?: string | string[];
+}
+
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (!axios.isAxiosError<ApiErrorBody>(error)) {
+    return error instanceof Error ? error.message : fallback;
+  }
+
+  const message = error.response?.data?.message;
+  if (Array.isArray(message)) return message.join('. ');
+  return message || fallback;
+}
+
 // Instância centralizada do Axios apontando para o backend NestJS
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api/v1',

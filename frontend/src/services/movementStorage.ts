@@ -35,10 +35,6 @@ export async function getStoredProcessGroups(): Promise<ProcessGroup[]> {
 
 export async function addMovementToProcessGroup(
   processId: string,
-  processName: string,
-  clientName: string,
-  adverseParty: string,
-  courtCity: string,
   date: string,
   origin: MovementOrigin,
   description: string

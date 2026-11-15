@@ -37,6 +37,7 @@ export class ClientsRepository {
             state: dto.state,
             zipCode: dto.zipCode,
             personType: dto.personType,
+            contactType: dto.contactType || 'Cliente',
             birthDate: dto.birthDate,
             userId: dto.userId,
             companyId: dto.companyId,
@@ -58,15 +59,5 @@ export class ClientsRepository {
     async remove(id: string): Promise<void> {
         const client = await this.findById(id);
         await this.repository.remove(client);
-    }
-
-    async findFirstCompanyId(): Promise<string | null> {
-        const result = await this.repository.manager.query("SELECT id FROM companies LIMIT 1;");
-        return result[0]?.id || null;
-    }
-
-    async findFirstUserId(companyId: string): Promise<string | null> {
-        const result = await this.repository.manager.query("SELECT id FROM users WHERE company_id = $1 LIMIT 1;", [companyId]);
-        return result[0]?.id || null;
     }
 }

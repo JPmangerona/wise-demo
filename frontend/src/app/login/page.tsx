@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { isAxiosError } from 'axios';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -8,7 +9,6 @@ import {
   Mail,
   Lock,
   ArrowRight,
-  Sparkles,
   ArrowLeft,
   AlertCircle,
   Eye,
@@ -16,6 +16,17 @@ import {
 } from 'lucide-react';
 import api from '@/services/api';
 import { RequiredMark } from '@/components/ui/RequiredMark';
+
+function FieldError({ message }: { message?: string }) {
+  if (!message?.trim()) return null;
+
+  return (
+    <p className="flex items-center gap-1.5 text-xs font-medium text-red-500 animate-in fade-in slide-in-from-top-1">
+      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+      {message}
+    </p>
+  );
+}
 
 export default function Login() {
   const router = useRouter();
@@ -41,13 +52,12 @@ export default function Login() {
     setIsLoading(true);
     try {
       const response = await api.post('/auth/login', { email, password });
-      const { token, user } = response.data;
+      const { token } = response.data;
       localStorage.setItem('token', token);
-      localStorage.setItem('user', JSON.stringify(user));
       router.push('/agenda');
-    } catch (err: any) {
+    } catch (err) {
       console.error('Login error:', err);
-      if (!err.response) {
+      if (!isAxiosError<{ message?: string | string[] }>(err) || !err.response) {
         setErrors({ password: 'Não foi possível conectar ao servidor. Tente novamente.' });
       } else if (err.response.status === 401) {
         setErrors({ email: ' ', password: 'E-mail ou senha incorretos.' });
@@ -66,15 +76,6 @@ export default function Login() {
         ? 'bg-red-50/50 border-red-300 focus:ring-2 focus:ring-red-200 focus:border-red-400'
         : 'bg-slate-50 border-slate-100 focus:ring-2 focus:ring-primary/20 focus:border-primary'
     }`;
-
-  const FieldError = ({ message }: { message?: string }) =>
-    message && message.trim() ? (
-      <p className="flex items-center gap-1.5 text-xs font-medium text-red-500 animate-in fade-in slide-in-from-top-1">
-        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-        {message}
-      </p>
-    ) : null;
-
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 relative overflow-hidden">

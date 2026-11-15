@@ -16,16 +16,7 @@ export class TasksRepository {
         return this.repository.find({ where, order: { createdAt: 'DESC' } });
     }
 
-    async findById(id: string, where?: FindOptionsWhere<TaskEntity> | FindOptionsWhere<TaskEntity>[]): Promise<TaskEntity> {
-        const query: any = { id };
-        if (where) {
-            // Se houver condições adicionais (como restrição de companyId ou permissionamento)
-            // Precisamos garantir que a query obedeça a todas as condições.
-            // Para simplificar, estamos passando a responsabilidade de verificar se a task encontrada
-            // pertence ao usuário/empresa para a camada de Service, ou injetando as condições no findOne.
-        }
-        
-        // Forma simples: apenas encontra a task e o service valida se o usuário tem permissão
+    async findById(id: string): Promise<TaskEntity> {
         const task = await this.repository.findOne({ where: { id } });
         if (!task) throw new NotFoundException('Tarefa não encontrada');
         return task;

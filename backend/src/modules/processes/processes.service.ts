@@ -313,6 +313,7 @@ export class ProcessesService {
   }
 
   async addMovement(processId: string, dto: any, user: any) {
+    await this.findOne(processId, user);
     return this.repository.createMovement({
       processId,
       date: dto.date,
@@ -323,16 +324,16 @@ export class ProcessesService {
   }
 
   async validateMovement(id: string, user: any) {
-    return this.repository.validateMovement(id);
+    return this.repository.validateMovement(id, user.companyId);
   }
 
   async validateMovements(dto: { ids: string[] }, user: any) {
-    await this.repository.validateMovements(dto.ids);
+    await this.repository.validateMovements(dto.ids, user.companyId);
     return { success: true };
   }
 
   async removeMovement(id: string, user: any) {
-    await this.repository.removeMovement(id);
+    await this.repository.removeMovement(id, user.companyId);
     return { success: true };
   }
 }

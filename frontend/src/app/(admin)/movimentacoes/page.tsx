@@ -182,7 +182,7 @@ export default function Movimentacoes() {
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
   const [modalMonthDate, setModalMonthDate] = useState(new Date(2026, 7, 1)); // Agosto 2026
   const [agendaMovementInfo, setAgendaMovementInfo] = useState<{ processName?: string } | null>(null);
-  const [agendaValidateTarget, setAgendaValidateTarget] = useState<{ processId: string; movementId: string } | null>(null);
+  const [agendaValidateTarget, setAgendaValidateTarget] = useState<{ movementId: string } | null>(null);
 
   // Modal de Tarefa (Nova Tarefa - img4)
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
@@ -190,7 +190,7 @@ export default function Movimentacoes() {
   const [taskDescription, setTaskDescription] = useState('');
   const [taskPriority, setTaskPriority] = useState<TaskPriority>('MEDIUM');
   const [taskStatus, setTaskStatus] = useState<TaskStatus>('PENDING');
-  const [taskValidateTarget, setTaskValidateTarget] = useState<{ processId: string; movementId: string } | null>(null);
+  const [taskValidateTarget, setTaskValidateTarget] = useState<{ movementId: string } | null>(null);
 
   // Feedback Toast Notification
   const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
@@ -207,7 +207,7 @@ export default function Movimentacoes() {
   };
 
   // Handler: Validar movimentação pura
-  const handleValidate = async (processId: string, movementId: string) => {
+  const handleValidate = async (movementId: string) => {
     try {
       await api.post(`/processes/movements/${movementId}/validate`);
       void loadMovements();
@@ -219,7 +219,7 @@ export default function Movimentacoes() {
   // Opção 1: Apenas Validar
   const handleJustValidate = async () => {
     if (validateTarget) {
-      await handleValidate(validateTarget.proc.id, validateTarget.mov.id);
+      await handleValidate(validateTarget.mov.id);
       showFeedback('Movimentação validada e enviada para o Histórico!');
     }
     setIsValidateModalOpen(false);
@@ -288,7 +288,7 @@ export default function Movimentacoes() {
     setModalMonthDate(new Date(2026, 7, 1));
     setAgendaMovementInfo({ processName: proc.processName });
     if (validateOnSave) {
-      setAgendaValidateTarget({ processId: proc.id, movementId: mov.id });
+      setAgendaValidateTarget({ movementId: mov.id });
     } else {
       setAgendaValidateTarget(null);
     }
@@ -319,7 +319,7 @@ export default function Movimentacoes() {
     }
 
     if (agendaValidateTarget) {
-      handleValidate(agendaValidateTarget.processId, agendaValidateTarget.movementId);
+      handleValidate(agendaValidateTarget.movementId);
       showFeedback('Evento agendado e movimentação validada com sucesso!');
       setAgendaValidateTarget(null);
     } else {
@@ -336,7 +336,7 @@ export default function Movimentacoes() {
     setTaskPriority('MEDIUM');
     setTaskStatus('PENDING');
     if (validateOnSave) {
-      setTaskValidateTarget({ processId: proc.id, movementId: mov.id });
+      setTaskValidateTarget({ movementId: mov.id });
     } else {
       setTaskValidateTarget(null);
     }
@@ -364,7 +364,7 @@ export default function Movimentacoes() {
     }
 
     if (taskValidateTarget) {
-      handleValidate(taskValidateTarget.processId, taskValidateTarget.movementId);
+      handleValidate(taskValidateTarget.movementId);
       showFeedback('Tarefa criada e movimentação validada com sucesso!');
       setTaskValidateTarget(null);
     } else {
@@ -381,15 +381,9 @@ export default function Movimentacoes() {
     const now = new Date();
     const formattedDate = `${now.getDate().toString().padStart(2, '0')}/${(now.getMonth() + 1).toString().padStart(2, '0')}/${now.getFullYear()} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
 
-    const targetProc = processes.find(p => p.id === selectedProcessId);
-
     try {
       await addMovementToProcessGroup(
         selectedProcessId,
-        targetProc?.processName || 'Sem Título',
-        targetProc?.clientName || '-',
-        targetProc?.adverseParty || '-',
-        targetProc?.courtCity || '-',
         formattedDate,
         newOrigin,
         newDescription.trim()
@@ -583,31 +577,29 @@ export default function Movimentacoes() {
       </section>
 
       {/* Busca e Filtro de Origem */}
-      <section className="bg-slate-100/70 p-4 rounded-xl">
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+      <section className="bg-surface-container-low p-6 rounded-xl border border-white">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="md:col-span-2 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-on-surface-variant" />
             <input
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200/60 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 transition-all placeholder:text-slate-400 outline-none text-slate-800"
+              className="w-full pl-10 pr-4 py-2.5 bg-surface-container-lowest border-none rounded-lg text-sm focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-on-surface-variant/50 outline-none text-slate-800"
               placeholder="Buscar por número do processo, cliente ou descrição..."
               type="text"
             />
           </div>
-          <div className="w-full md:w-64">
-            <select
-              value={filterOrigin}
-              onChange={e => setFilterOrigin(e.target.value)}
-              className="w-full px-4 py-2.5 bg-white border border-slate-200/60 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 transition-all text-slate-700 outline-none cursor-pointer"
-            >
-              <option value="">Todas as Origens</option>
-              <option value="MANUAL">Manual</option>
-              <option value="API_TRIBUNAL">API Tribunal</option>
-              <option value="API_INFOSIMPLES">Infosimples</option>
-              <option value="API_DATAJUD">DataJud</option>
-            </select>
-          </div>
+          <select
+            value={filterOrigin}
+            onChange={e => setFilterOrigin(e.target.value)}
+            className="w-full px-4 py-2.5 bg-surface-container-lowest border-none rounded-lg text-sm focus:ring-2 focus:ring-primary/20 transition-all text-slate-700 outline-none cursor-pointer"
+          >
+            <option value="">Todas as Origens</option>
+            <option value="MANUAL">Manual</option>
+            <option value="API_TRIBUNAL">API Tribunal</option>
+            <option value="API_INFOSIMPLES">Infosimples</option>
+            <option value="API_DATAJUD">DataJud</option>
+          </select>
         </div>
       </section>
 

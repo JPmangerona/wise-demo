@@ -124,20 +124,20 @@ export class ProcessesRepository {
     return this.movementRepository.save(movement);
   }
 
-  async validateMovement(id: string): Promise<MovementEntity> {
-    const movement = await this.movementRepository.findOne({ where: { id } });
+  async validateMovement(id: string, companyId: string): Promise<MovementEntity> {
+    const movement = await this.movementRepository.findOne({ where: { id, companyId } });
     if (!movement) throw new NotFoundException('Movimentação não encontrada');
     movement.status = 'VALIDATED';
     return this.movementRepository.save(movement);
   }
 
-  async validateMovements(ids: string[]): Promise<void> {
+  async validateMovements(ids: string[], companyId: string): Promise<void> {
     if (ids.length === 0) return;
-    await this.movementRepository.update({ id: In(ids) }, { status: 'VALIDATED' });
+    await this.movementRepository.update({ id: In(ids), companyId }, { status: 'VALIDATED' });
   }
 
-  async removeMovement(id: string): Promise<void> {
-    const movement = await this.movementRepository.findOne({ where: { id } });
+  async removeMovement(id: string, companyId: string): Promise<void> {
+    const movement = await this.movementRepository.findOne({ where: { id, companyId } });
     if (!movement) throw new NotFoundException('Movimentação não encontrada');
     await this.movementRepository.remove(movement);
   }

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { FolderOpen, CalendarCheck, BellRing, Wallet, ArrowRight, XCircle, CheckCircle2, MessageCircle, TrendingUp } from "lucide-react";
+import { FolderOpen, CalendarCheck, Wallet, ArrowRight, XCircle, CheckCircle2, MessageCircle, TrendingUp } from "lucide-react";
 
 export default function LandingPage() {
   return (
@@ -16,16 +16,6 @@ export default function LandingPage() {
           {/* Bloco principal inclinado */}
           <div className="absolute top-[-20%] bottom-[-20%] right-[-25%] lg:right-[-15%] w-[55%] lg:w-[45%] bg-[#0B132B] -skew-x-[25deg] shadow-2xl"></div>
         </div>
-
-        {/* Logo "WISE" estilizado sobre o bloco azul (com z-20 para ficar na frente da imagem)
-        <div className="absolute top-8 right-8 lg:top-12 lg:right-16 z-20 pointer-events-none hidden md:block">
-          <div className="text-white text-3xl lg:text-5xl font-light tracking-[0.2em] font-headline flex gap-2">
-            <span>W</span>
-            <span>I</span>
-            <span>S</span>
-            <span>E</span>
-          </div>
-        </div> */}
 
         {/* --- CONTEÚDO PRINCIPAL --- */}
         <div className="max-w-7xl mx-auto px-6 sm:px-12 w-full relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center h-full">

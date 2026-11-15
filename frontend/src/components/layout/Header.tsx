@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { Bell, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 export function Header() {
   const pathname = usePathname();
@@ -37,8 +37,8 @@ export function Header() {
           title: 'Relatórios Financeiros',
           cat: 'Financeiro',
           sub: 'Análise',
-          actionText: 'Exportar PDF',
-          actionStyle: 'bg-slate-800 hover:bg-slate-700 text-white'
+          actionText: null,
+          actionStyle: null
         };
       case '/tarefa':
         return {
@@ -98,9 +98,6 @@ export function Header() {
       </div>
 
       <div className="flex items-center gap-3">
-        <button className="w-9 h-9 flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors">
-          <Bell className="w-5 h-5" />
-        </button>
         {actionText && (
           <button
             onClick={() => window.dispatchEvent(new CustomEvent('open-new-modal'))}
