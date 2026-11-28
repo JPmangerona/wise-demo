@@ -16,16 +16,19 @@ export class CreateProcessDto {
   @IsOptional()
   status?: ProcessStatus;
 
-  @IsString()
+  @IsString({ message: 'O tribunal deve ser um texto' })
   @IsOptional()
+  @MaxLength(100, { message: 'O tribunal não pode ter mais de 100 caracteres' })
   tribunal?: string;
 
-  @IsString()
+  @IsString({ message: 'A vara deve ser um texto' })
   @IsOptional()
+  @MaxLength(100, { message: 'A vara não pode ter mais de 100 caracteres' })
   vara?: string;
 
-  @IsString()
+  @IsString({ message: 'A descrição deve ser um texto' })
   @IsOptional()
+  @MaxLength(500, { message: 'A descrição não pode ter mais de 500 caracteres' })
   description?: string;
 
   @IsUUID('4')
@@ -34,7 +37,7 @@ export class CreateProcessDto {
 
   @IsString({ message: 'A parte contrária deve ser um texto' })
   @IsOptional()
-  @MaxLength(255, { message: 'A parte contrária não pode ter mais de 255 caracteres' })
+  @MaxLength(100, { message: 'A parte contrária não pode ter mais de 100 caracteres' })
   adverseParty?: string;
 
   // Array de UUIDs dos usuários responsáveis pelo processo (relação N:M)

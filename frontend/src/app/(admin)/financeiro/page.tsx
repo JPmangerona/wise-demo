@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, Search, Edit2, Trash2, ArrowUpRight, ArrowDownRight, Wallet } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
+import { CharacterLimitHint } from '@/components/ui/CharacterLimitHint';
 import { RequiredMark } from '@/components/ui/RequiredMark';
 import api, { getApiErrorMessage } from '@/services/api';
 import {
@@ -179,6 +180,8 @@ export default function FinanceiroPage() {
       }
       if (!formData.amount || !formData.amount.trim()) {
         errors.amount = 'O valor é obrigatório.';
+      } else if (formData.amount.length > 13) {
+        errors.amount = 'O valor máximo é R$ 99.999.999,99.';
       }
       if (!formData.date || !formData.date.trim()) {
         errors.date = 'A data é obrigatória.';
@@ -522,7 +525,7 @@ export default function FinanceiroPage() {
             <div className="relative">
               <input
                 type="text"
-                value={formData.personName}
+                aria-describedby="financeiro-personName-limit" maxLength={100} value={formData.personName}
                 onFocus={() => setIsPersonDropdownOpen(true)}
                 onChange={(e) => {
                   setFormData({ ...formData, personName: e.target.value });
@@ -550,6 +553,8 @@ export default function FinanceiroPage() {
                 </button>
               )}
             </div>
+
+            <CharacterLimitHint id="financeiro-personName-limit" length={formData.personName.length} limit={100} />
 
             {/* Dropdown com as correspondências filtradas dinamicamente */}
             {isPersonDropdownOpen && (
@@ -612,11 +617,12 @@ export default function FinanceiroPage() {
             <label className="block text-sm font-medium text-slate-700 mb-1">Descrição <RequiredMark /></label>
             <input
               type="text"
-              value={formData.description}
+              aria-describedby="financeiro-description-limit" maxLength={500} value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               placeholder="Descrição do serviço ou produto"
               className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-slate-400 text-slate-800"
             />
+            <CharacterLimitHint id="financeiro-description-limit" length={formData.description.length} limit={500} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -624,11 +630,19 @@ export default function FinanceiroPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Valor (R$) <RequiredMark /></label>
               <input
                 type="text"
-                value={formData.amount}
-                onChange={(e) => setFormData({ ...formData, amount: maskCurrency(e.target.value) })}
+                aria-describedby="financeiro-amount-limit" value={formData.amount}
+                onChange={(e) => {
+                  if (e.target.value.replace(/\D/g, '').replace(/^0+/, '').length > 10) {
+                    setFieldErrors({ ...fieldErrors, amount: 'O valor máximo é R$ 99.999.999,99.' });
+                    return;
+                  }
+                  setFieldErrors({ ...fieldErrors, amount: undefined });
+                  setFormData({ ...formData, amount: maskCurrency(e.target.value) });
+                }}
                 placeholder="0,00"
                 className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-slate-400 text-slate-800"
               />
+              <CharacterLimitHint id="financeiro-amount-limit" length={formData.amount.length} limit={13} />
               {fieldErrors.amount && <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.amount}</p>}
             </div>
 
@@ -636,11 +650,12 @@ export default function FinanceiroPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Data <RequiredMark /></label>
               <input
                 type="text"
-                value={formData.date}
+                aria-describedby="financeiro-date-limit" maxLength={10} value={formData.date}
                 onChange={(e) => setFormData({ ...formData, date: maskDate(e.target.value) })}
                 placeholder="DD/MM/YYYY"
                 className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-slate-400 text-slate-800"
               />
+              <CharacterLimitHint id="financeiro-date-limit" length={formData.date.length} limit={10} />
               {fieldErrors.date && <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.date}</p>}
             </div>
           </div>

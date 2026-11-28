@@ -8,6 +8,19 @@ import { MovementEntity } from './entities/movement.entity';
 import { CreateProcessDto } from './dto/create-process.dto';
 import { UpdateProcessDto } from './dto/update-process.dto';
 
+// O histórico contém datas brasileiras com e sem vírgula antes do horário.
+function movementDateKey(date: string): number {
+  const parts = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(date.trim());
+  if (!parts) return -Infinity;
+
+  const [, day, month, year, hour = '0', minute = '0', second = '0'] = parts;
+  const timestamp = Date.UTC(+year, +month - 1, +day, +hour, +minute, +second);
+  const parsed = new Date(timestamp);
+  if (parsed.getUTCMonth() !== +month - 1 || parsed.getUTCDate() !== +day ||
+      +hour > 23 || +minute > 59 || +second > 59) return -Infinity;
+  return timestamp;
+}
+
 @Injectable()
 export class ProcessesRepository {
   constructor(
@@ -94,10 +107,14 @@ export class ProcessesRepository {
 
   async findMovementsByProcessIds(processIds: string[]): Promise<MovementEntity[]> {
     if (processIds.length === 0) return [];
-    return this.movementRepository.find({
+    const movements = await this.movementRepository.find({
       where: { processId: In(processIds) },
-      order: { date: 'DESC', createdAt: 'DESC' },
+      order: { createdAt: 'DESC', id: 'DESC' },
     });
+    return movements
+      .map(movement => ({ movement, timestamp: movementDateKey(movement.date) }))
+      .sort((a, b) => a.timestamp === b.timestamp ? 0 : b.timestamp - a.timestamp)
+      .map(({ movement }) => movement);
   }
 
   async createMovement(

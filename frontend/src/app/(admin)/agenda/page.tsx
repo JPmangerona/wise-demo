@@ -3,8 +3,9 @@
 import { useState, useEffect } from 'react';
 import { Clock, MapPin, ChevronLeft, ChevronRight, ChevronDown, Video, Edit2, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
+import { CharacterLimitHint } from '@/components/ui/CharacterLimitHint';
 import { RequiredMark } from '@/components/ui/RequiredMark';
-import api, { getApiErrorMessage } from '@/services/api';
+import api, { getEventSaveError } from '@/services/api';
 import { AgendaCategory, AgendaEvent } from '@/types';
 
 interface Event {
@@ -133,7 +134,13 @@ export default function Agenda() {
 
   const handleSave = async () => {
     try {
+      setErrorMsg(null);
       const [startTime = '10:00', endTime = '11:00'] = (formData.time || '10:00 - 11:00').split(' - ');
+      if (endTime <= startTime) {
+        setErrorMsg('O horário de fim deve ser posterior ao horário de início.');
+        return;
+      }
+
       const payload = {
         title: formData.title || '',
         date: formData.isoDate || selectedDateIso,
@@ -152,8 +159,7 @@ export default function Agenda() {
       setIsModalOpen(false);
       fetchEvents();
     } catch (err) {
-      console.error('Erro ao salvar evento:', err);
-      setErrorMsg(getApiErrorMessage(err, 'Erro inesperado ao salvar o evento.'));
+      setErrorMsg(getEventSaveError(err));
     }
   };
 
@@ -425,13 +431,14 @@ export default function Agenda() {
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingEvent ? 'Editar Evento' : 'Novo Evento'}>
         <div className="space-y-4">
           {errorMsg && (
-            <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm font-medium border border-red-100">
+            <div role="alert" className="p-3 bg-red-50 text-red-600 rounded-lg text-sm font-medium border border-red-100">
               {errorMsg}
             </div>
           )}
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Título <RequiredMark /></label>
-            <input type="text" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} className="w-full px-4 py-2 border rounded-lg outline-none" />
+            <input type="text" aria-describedby="event-title-limit" maxLength={100} value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} className="w-full px-4 py-2 border rounded-lg outline-none" />
+            <CharacterLimitHint id="event-title-limit" length={formData.title?.length ?? 0} limit={100} />
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
@@ -489,7 +496,8 @@ export default function Agenda() {
               
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Localização/Link</label>
-                <input type="text" value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})} className="w-full px-4 py-2 border rounded-lg outline-none" />
+                <input type="text" aria-describedby="event-location-limit" maxLength={100} value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})} className="w-full px-4 py-2 border rounded-lg outline-none" />
+                <CharacterLimitHint id="event-location-limit" length={formData.location?.length ?? 0} limit={100} />
               </div>
               
               <div className="relative">

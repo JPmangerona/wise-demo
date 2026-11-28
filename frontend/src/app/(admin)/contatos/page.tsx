@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Building2, Edit2, Mail, Phone, Search, Trash2, User, Users } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
+import { CharacterLimitHint } from '@/components/ui/CharacterLimitHint';
 import { RequiredMark } from '@/components/ui/RequiredMark';
 import api, { getApiErrorMessage } from '@/services/api';
 import { Client } from '@/types';
@@ -347,15 +348,16 @@ export default function ClientesPage() {
             </label>
             <input
               type="text"
-              value={formData.name}
+              aria-describedby="contatos-name-limit" maxLength={100} value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder={formData.contactType === 'Fornecedor' ? 'Ex: Fornecedor de TI, Papelaria, etc.' : 'Nome do cliente'}
               className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/20"
             />
+            <CharacterLimitHint id="contatos-name-limit" length={formData.name.length} limit={100} />
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <FormInput label="E-mail" value={formData.email} onChange={(value) => setFormData({ ...formData, email: value })} type="email" />
-            <FormInput label="Telefone" value={formData.phone} onChange={(value) => setFormData({ ...formData, phone: value })} />
+            <FormInput label="E-mail" maxLength={70} value={formData.email} onChange={(value) => setFormData({ ...formData, email: value })} type="email" />
+            <FormInput label="Telefone" maxLength={20} value={formData.phone} onChange={(value) => setFormData({ ...formData, phone: value })} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -365,23 +367,23 @@ export default function ClientesPage() {
                 <option value="Jurídica">Pessoa Jurídica</option>
               </select>
             </div>
-            <FormInput label={formData.personType === 'Jurídica' ? 'CNPJ' : 'CPF'} value={formData.cpfCnpj} onChange={(value) => setFormData({ ...formData, cpfCnpj: value })} />
+            <FormInput label={formData.personType === 'Jurídica' ? 'CNPJ' : 'CPF'} maxLength={18} value={formData.cpfCnpj} onChange={(value) => setFormData({ ...formData, cpfCnpj: value })} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <FormInput label="Data de nascimento / Fundação" value={formData.birthDate} onChange={(value) => setFormData({ ...formData, birthDate: value })} type="date" />
-            <FormInput label="CEP" value={formData.zipCode} onChange={(value) => setFormData({ ...formData, zipCode: value })} />
+            <FormInput label="CEP" maxLength={9} value={formData.zipCode} onChange={(value) => setFormData({ ...formData, zipCode: value })} />
           </div>
           <div className="grid grid-cols-3 gap-4">
-            <div className="col-span-2"><FormInput label="Endereço" value={formData.address} onChange={(value) => setFormData({ ...formData, address: value })} /></div>
-            <FormInput label="Número" value={formData.addressNumber} onChange={(value) => setFormData({ ...formData, addressNumber: value })} />
+            <div className="col-span-2"><FormInput label="Endereço" maxLength={100} value={formData.address} onChange={(value) => setFormData({ ...formData, address: value })} /></div>
+            <FormInput label="Número" maxLength={10} value={formData.addressNumber} onChange={(value) => setFormData({ ...formData, addressNumber: value })} />
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <FormInput label="Complemento" value={formData.addressComplement} onChange={(value) => setFormData({ ...formData, addressComplement: value })} />
-            <FormInput label="Bairro" value={formData.neighborhood} onChange={(value) => setFormData({ ...formData, neighborhood: value })} />
+            <FormInput label="Complemento" maxLength={100} value={formData.addressComplement} onChange={(value) => setFormData({ ...formData, addressComplement: value })} />
+            <FormInput label="Bairro" maxLength={50} value={formData.neighborhood} onChange={(value) => setFormData({ ...formData, neighborhood: value })} />
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <FormInput label="Cidade" value={formData.city} onChange={(value) => setFormData({ ...formData, city: value })} />
-            <FormInput label="Estado" value={formData.state} onChange={(value) => setFormData({ ...formData, state: value })} />
+            <FormInput label="Cidade" maxLength={50} value={formData.city} onChange={(value) => setFormData({ ...formData, city: value })} />
+            <FormInput label="Estado" maxLength={50} value={formData.state} onChange={(value) => setFormData({ ...formData, state: value })} />
           </div>
           <ModalActions onCancel={() => setIsModalOpen(false)} onConfirm={handleSave} confirmLabel="Salvar" />
         </div>
@@ -412,11 +414,13 @@ function StatCard({ label, value, icon, color }: { label: string; value: number;
   );
 }
 
-function FormInput({ label, value, onChange, type = 'text' }: { label: string; value: string; onChange: (value: string) => void; type?: string }) {
+function FormInput({ label, value, onChange, maxLength, type = 'text' }: { label: string; value: string; onChange: (value: string) => void; type?: string; maxLength?: number }) {
+  const id = useId();
   return (
     <div>
-      <label className="block text-sm font-medium text-slate-700 mb-1">{label}</label>
-      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} className="w-full px-4 py-2 border rounded-lg outline-none" />
+      <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor={id}>{label}</label>
+      <input id={id} type={type} maxLength={maxLength} aria-describedby={maxLength ? id + '-limit' : undefined} value={value} onChange={(e) => onChange(e.target.value)} className="w-full px-4 py-2 border rounded-lg outline-none" />
+      {maxLength && <CharacterLimitHint id={id + '-limit'} length={value.length} limit={maxLength} />}
     </div>
   );
 }

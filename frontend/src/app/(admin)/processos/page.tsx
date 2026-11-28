@@ -15,6 +15,7 @@ import {
   Calendar
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
+import { CharacterLimitHint } from '@/components/ui/CharacterLimitHint';
 import { RequiredMark } from '@/components/ui/RequiredMark';
 import api, { getApiErrorMessage } from '@/services/api';
 import { Client, Process, ProcessStatus, PROCESS_STATUS_LABELS } from '@/types';
@@ -63,7 +64,7 @@ export default function ProcessosPage() {
   const [filterStatus, setFilterStatus] = useState('');
   const [formData, setFormData] = useState<ProcessForm>(emptyForm);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{ cnj?: string; title?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{ cnj?: string; title?: string; tribunal?: string; vara?: string; adverseParty?: string; description?: string }>({});
 
   // ---- Estados do Modal de Movimentações ----
   const [isMovementsModalOpen, setIsMovementsModalOpen] = useState(false);
@@ -155,7 +156,7 @@ export default function ProcessosPage() {
       setErrorMsg(null);
       setFieldErrors({});
 
-      const errors: { cnj?: string; title?: string } = {};
+      const errors: { cnj?: string; title?: string; tribunal?: string; vara?: string; adverseParty?: string; description?: string } = {};
       if (!formData.cnj || !formData.cnj.trim()) {
         errors.cnj = 'O número do processo (CNJ) é obrigatório.';
       } else if (formData.cnj.length > 100) {
@@ -166,6 +167,22 @@ export default function ProcessosPage() {
         errors.title = 'O título / causa é obrigatório.';
       } else if (formData.title.length > 100) {
         errors.title = 'O título / causa não pode ter mais de 100 caracteres.';
+      }
+
+      if (formData.tribunal.length > 100) {
+        errors.tribunal = 'O tribunal não pode ter mais de 100 caracteres.';
+      }
+
+      if (formData.vara.length > 100) {
+        errors.vara = 'A vara não pode ter mais de 100 caracteres.';
+      }
+
+      if (formData.adverseParty.length > 100) {
+        errors.adverseParty = 'A parte contrária não pode ter mais de 100 caracteres.';
+      }
+
+      if (formData.description.length > 500) {
+        errors.description = 'A descrição não pode ter mais de 500 caracteres.';
       }
 
       if (Object.keys(errors).length > 0) {
@@ -711,12 +728,14 @@ export default function ProcessosPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Número Processo (CNJ) <RequiredMark /></label>
-              <input type="text" maxLength={100} value={formData.cnj} onChange={(e) => setFormData({ ...formData, cnj: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" />
+              <input type="text" aria-describedby="processos-cnj-limit" maxLength={100} value={formData.cnj} onChange={(e) => setFormData({ ...formData, cnj: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" />
+              <CharacterLimitHint id="processos-cnj-limit" length={formData.cnj.length} limit={100} />
               {fieldErrors.cnj && <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.cnj}</p>}
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Título / Causa <RequiredMark /></label>
-              <input type="text" maxLength={100} value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" />
+              <input type="text" aria-describedby="processos-title-limit" maxLength={100} value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" />
+              <CharacterLimitHint id="processos-title-limit" length={formData.title.length} limit={100} />
               {fieldErrors.title && <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.title}</p>}
             </div>
           </div>
@@ -734,11 +753,15 @@ export default function ProcessosPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Tribunal</label>
-              <input type="text" placeholder="Ex: TJPR, TRF4" value={formData.tribunal} onChange={(e) => setFormData({ ...formData, tribunal: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" />
+              <input type="text" aria-describedby="processos-tribunal-limit" maxLength={100} placeholder="Ex: TJPR, TRF4" value={formData.tribunal} onChange={(e) => setFormData({ ...formData, tribunal: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" />
+              <CharacterLimitHint id="processos-tribunal-limit" length={formData.tribunal.length} limit={100} />
+              {fieldErrors.tribunal && <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.tribunal}</p>}
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Vara</label>
-              <input type="text" placeholder="Ex: 2ª Vara Cível" value={formData.vara} onChange={(e) => setFormData({ ...formData, vara: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" />
+              <input type="text" aria-describedby="processos-vara-limit" maxLength={100} placeholder="Ex: 2ª Vara Cível" value={formData.vara} onChange={(e) => setFormData({ ...formData, vara: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" />
+              <CharacterLimitHint id="processos-vara-limit" length={formData.vara.length} limit={100} />
+              {fieldErrors.vara && <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.vara}</p>}
             </div>
           </div>
 
@@ -755,18 +778,23 @@ export default function ProcessosPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Contra (Parte Contrária)</label>
               <input
                 type="text"
+                aria-describedby="processos-adverseParty-limit" maxLength={100}
                 placeholder="Ex: Mercado Livre"
                 value={formData.adverseParty}
                 onChange={(e) => setFormData({ ...formData, adverseParty: e.target.value })}
                 className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-slate-800"
               />
+              <CharacterLimitHint id="processos-adverseParty-limit" length={formData.adverseParty.length} limit={100} />
+              {fieldErrors.adverseParty && <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.adverseParty}</p>}
             </div>
           </div>
 
           {/* Descrição */}
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Descrição</label>
-            <textarea placeholder="Detalhes da causa..." value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none min-h-24 resize-y" />
+            <textarea aria-describedby="processos-description-limit" maxLength={500} placeholder="Detalhes da causa..." value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none min-h-24 resize-y" />
+            <CharacterLimitHint id="processos-description-limit" length={formData.description.length} limit={500} />
+            {fieldErrors.description && <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.description}</p>}
           </div>
 
           <Actions onCancel={() => setIsModalOpen(false)} onConfirm={handleSave} label="Salvar Processo" />

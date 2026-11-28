@@ -18,8 +18,9 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
+import { CharacterLimitHint } from '@/components/ui/CharacterLimitHint';
 import { RequiredMark } from '@/components/ui/RequiredMark';
-import api from '@/services/api';
+import api, { getEventSaveError } from '@/services/api';
 import {
   TaskPriority,
   TaskStatus,
@@ -173,6 +174,7 @@ export default function Movimentacoes() {
 
   // Modal de Agenda (Novo Evento - img3)
   const [isAgendaModalOpen, setIsAgendaModalOpen] = useState(false);
+  const [agendaError, setAgendaError] = useState<string | null>(null);
   const [agendaTitle, setAgendaTitle] = useState('');
   const [agendaDate, setAgendaDate] = useState('2026-08-25');
   const [agendaStartTime, setAgendaStartTime] = useState('10:00');
@@ -279,7 +281,8 @@ export default function Movimentacoes() {
 
   // Handler: Abrir Modal de Agenda (Novo Evento - img3)
   const openAgendaModal = (proc: ProcessGroup, mov: MovementItem, validateOnSave = false) => {
-    setAgendaTitle(`Andamento: ${mov.description}`);
+    setAgendaError(null);
+    setAgendaTitle(`Andamento: ${mov.description}`.slice(0, 100));
     setAgendaLocation('');
     setAgendaCategory('Reunião');
     setAgendaStartTime('10:00');
@@ -297,8 +300,9 @@ export default function Movimentacoes() {
 
   // Handler: Salvar Evento na Agenda
   const handleSaveAgenda = async () => {
+    setAgendaError(null);
     if (!agendaTitle.trim()) {
-      showFeedback('O título do compromisso é obrigatório.');
+      setAgendaError('O título do compromisso é obrigatório.');
       return;
     }
 
@@ -315,7 +319,8 @@ export default function Movimentacoes() {
     try {
       await api.post('/agenda', payload);
     } catch (err) {
-      console.warn('Salvando evento no fluxo local:', err);
+      setAgendaError(getEventSaveError(err));
+      return;
     }
 
     if (agendaValidateTarget) {
@@ -331,8 +336,8 @@ export default function Movimentacoes() {
 
   // Handler: Abrir Modal de Tarefa (Nova Tarefa - img4)
   const openTaskModal = (proc: ProcessGroup, mov: MovementItem, validateOnSave = false) => {
-    setTaskTitle(`Tarefa: ${mov.description}`);
-    setTaskDescription(`Processo: ${proc.processName} | Cliente: ${proc.clientName}\nAndamento: ${mov.description}`);
+    setTaskTitle(`Tarefa: ${mov.description}`.slice(0, 100));
+    setTaskDescription(`Processo: ${proc.processName} | Cliente: ${proc.clientName}\nAndamento: ${mov.description}`.slice(0, 500));
     setTaskPriority('MEDIUM');
     setTaskStatus('PENDING');
     if (validateOnSave) {
@@ -896,16 +901,21 @@ export default function Movimentacoes() {
         title="Novo Evento"
       >
         <div className="space-y-5">
+          {agendaError && (
+            <div role="alert" className="p-3 bg-red-50 text-red-600 rounded-lg text-sm border border-red-100">{agendaError}</div>
+          )}
           {/* Título */}
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Título <RequiredMark /></label>
             <input
               type="text"
+              aria-describedby="event-title-limit" maxLength={100}
               value={agendaTitle}
               onChange={e => setAgendaTitle(e.target.value)}
               className="w-full px-4 py-2.5 border border-slate-300 rounded-lg outline-none text-slate-800 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
               placeholder="Digite o título do compromisso..."
             />
+            <CharacterLimitHint id="event-title-limit" length={agendaTitle.length} limit={100} />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
@@ -1002,11 +1012,13 @@ export default function Movimentacoes() {
                 <label className="block text-sm font-medium text-slate-700 mb-1">Localização/Link</label>
                 <input
                   type="text"
+                  aria-describedby="event-location-limit" maxLength={100}
                   value={agendaLocation}
                   onChange={e => setAgendaLocation(e.target.value)}
                   placeholder="Endereço ou Link da Reunião"
                   className="w-full px-4 py-2 border border-slate-300 rounded-lg outline-none text-slate-800 text-sm focus:ring-2 focus:ring-blue-500/20"
                 />
+                <CharacterLimitHint id="event-location-limit" length={agendaLocation.length} limit={100} />
               </div>
 
               {/* Categoria */}
@@ -1084,11 +1096,13 @@ export default function Movimentacoes() {
             <label className="block text-sm font-medium text-slate-700 mb-1">Título da Tarefa <RequiredMark /></label>
             <input
               type="text"
+              aria-describedby="movimentacoes-taskTitle-limit" maxLength={100}
               value={taskTitle}
               onChange={e => setTaskTitle(e.target.value)}
               className="w-full px-4 py-2.5 border border-slate-200 rounded-lg outline-none text-slate-800 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
               placeholder="Digite o título da tarefa..."
             />
+            <CharacterLimitHint id="movimentacoes-taskTitle-limit" length={taskTitle.length} limit={100} />
           </div>
 
           {/* Descrição */}
@@ -1096,11 +1110,13 @@ export default function Movimentacoes() {
             <label className="block text-sm font-medium text-slate-700 mb-1">Descrição</label>
             <textarea
               rows={4}
+              aria-describedby="movimentacoes-taskDescription-limit" maxLength={500}
               value={taskDescription}
               onChange={e => setTaskDescription(e.target.value)}
               className="w-full px-4 py-2.5 border border-slate-200 rounded-lg outline-none text-slate-800 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
               placeholder="Digite a descrição da tarefa..."
             />
+            <CharacterLimitHint id="movimentacoes-taskDescription-limit" length={taskDescription.length} limit={500} />
           </div>
 
           {/* Prioridade & Status */}

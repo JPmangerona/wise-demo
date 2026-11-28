@@ -1,4 +1,4 @@
-import { Injectable, ForbiddenException, ConflictException } from '@nestjs/common';
+import { Injectable, ForbiddenException, ConflictException, BadRequestException } from '@nestjs/common';
 import { AgendaRepository } from './agenda.repository';
 import { CreateAgendaDto } from './dto/create-agenda.dto';
 import { UpdateAgendaDto } from './dto/update-agenda.dto';
@@ -36,7 +36,20 @@ export class AgendaService {
     return agenda;
   }
 
+  private toSeconds(time: string): number {
+    const [hours = 0, minutes = 0, seconds = 0] = time.split(':').map(Number);
+    return hours * 3600 + minutes * 60 + seconds;
+  }
+
+  private validateTimeRange(startTime: string, endTime: string) {
+    if (this.toSeconds(endTime) <= this.toSeconds(startTime)) {
+      throw new BadRequestException('O horário de fim deve ser posterior ao horário de início.');
+    }
+  }
+
   async create(createAgendaDto: CreateAgendaDto, user: any) {
+    this.validateTimeRange(createAgendaDto.startTime, createAgendaDto.endTime);
+
     // Validação: não permitir duas tarefas na mesma data e horário
     const existingTasks = await this.agendaRepository.findAll([
       { 
@@ -63,7 +76,10 @@ export class AgendaService {
 
   async update(id: string, updateAgendaDto: UpdateAgendaDto, user: any) {
     // Reutiliza o findOne para checar as permissões
-    await this.findOne(id, user);
+    const agenda = await this.findOne(id, user);
+    const startTime = updateAgendaDto.startTime ?? agenda.startTime;
+    const endTime = updateAgendaDto.endTime ?? agenda.endTime;
+    this.validateTimeRange(startTime, endTime);
     return this.agendaRepository.update(id, updateAgendaDto);
   }
 

@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsOptional, IsEnum, Matches, IsNumber, Min, IsUUID } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsEnum, Matches, IsNumber, Min, Max, IsUUID, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { FinancialType, FinancialPaymentMethod, FinancialStatus } from '../entities/financial.entity';
 
@@ -11,6 +11,7 @@ export class CreateFinancialDto {
   @ApiProperty({ description: 'Nome do cliente ou fornecedor' })
   @IsString()
   @IsNotEmpty({ message: 'O nome da pessoa/empresa é obrigatório' })
+  @MaxLength(100, { message: 'Cliente/fornecedor deve ter no máximo 100 caracteres' })
   personName: string;
 
   @ApiPropertyOptional({ description: 'ID do cliente ou fornecedor', type: String })
@@ -21,10 +22,12 @@ export class CreateFinancialDto {
   @ApiProperty({ description: 'Descrição do lançamento' })
   @IsString()
   @IsNotEmpty({ message: 'A descrição é obrigatória' })
+  @MaxLength(500, { message: 'Descrição deve ter no máximo 500 caracteres' })
   description: string;
 
   @ApiProperty({ description: 'Valor do lançamento' })
   @IsNumber({}, { message: 'O valor deve ser numérico' })
+  @Max(99999999.99, { message: 'O valor máximo é R$ 99.999.999,99.' })
   @Min(0.01, { message: 'O valor deve ser maior que zero' })
   @IsNotEmpty({ message: 'O valor é obrigatório' })
   amount: number;

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { CheckCircle, CheckSquare, Clock, Edit2, Search, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
+import { CharacterLimitHint } from '@/components/ui/CharacterLimitHint';
 import { RequiredMark } from '@/components/ui/RequiredMark';
 import api, { getApiErrorMessage } from '@/services/api';
 import { Task, TaskPriority, TaskStatus, TASK_PRIORITY_LABELS, TASK_STATUS_LABELS, User } from '@/types';
@@ -235,11 +236,13 @@ export default function Tarefas() {
           )}
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Título da Tarefa <RequiredMark /></label>
-            <input type="text" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" />
+            <input type="text" aria-describedby="tarefa-title-limit" maxLength={100} value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" />
+            <CharacterLimitHint id="tarefa-title-limit" length={formData.title.length} limit={100} />
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Descrição</label>
-            <textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none min-h-24" />
+            <textarea aria-describedby="tarefa-description-limit" maxLength={500} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none min-h-24" />
+            <CharacterLimitHint id="tarefa-description-limit" length={formData.description.length} limit={500} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>

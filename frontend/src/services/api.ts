@@ -14,6 +14,14 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
   return message || fallback;
 }
 
+export function getEventSaveError(error: unknown): string {
+  const fallback = 'Não foi possível salvar o evento. Tente novamente em instantes.';
+  if (!axios.isAxiosError(error)) return fallback;
+  if (!error.response) return 'Não foi possível conectar ao servidor. Confira sua conexão e tente novamente.';
+  if (error.response.status >= 500) return fallback;
+  return getApiErrorMessage(error, fallback);
+}
+
 // Instância centralizada do Axios apontando para o backend NestJS
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api/v1',
