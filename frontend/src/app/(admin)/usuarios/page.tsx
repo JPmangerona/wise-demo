@@ -22,7 +22,6 @@ interface AccessForm {
   city: string;
   state: string;
   zipCode: string;
-  companyId: string;
 }
 
 const emptyForm: AccessForm = {
@@ -39,10 +38,9 @@ const emptyForm: AccessForm = {
   city: '',
   state: '',
   zipCode: '',
-  companyId: '',
 };
 
-const formatDate = (value: string) => value ? new Date(value).toLocaleDateString('pt-BR') : '-';
+const formatDate = (value: string) => value ? new Date(value).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '-';
 
 export default function Usuarios() {
   const [users, setUsers] = useState<User[]>([]);
@@ -77,13 +75,13 @@ export default function Usuarios() {
   useEffect(() => {
     const handleOpenModal = () => {
       setEditingUser(null);
-      setFormData({ ...emptyForm, companyId: users[0]?.companyId || '' });
+      setFormData(emptyForm);
       setIsModalOpen(true);
     };
 
     window.addEventListener('open-new-modal', handleOpenModal);
     return () => window.removeEventListener('open-new-modal', handleOpenModal);
-  }, [users]);
+  }, []);
 
   const handleEdit = (user: User) => {
     setEditingUser(user);
@@ -101,7 +99,6 @@ export default function Usuarios() {
       city: user.city || '',
       state: user.state || '',
       zipCode: user.zipCode || '',
-      companyId: user.companyId,
     });
     setIsModalOpen(true);
   };
@@ -257,7 +254,6 @@ export default function Usuarios() {
             <Input label="Estado" value={formData.state} onChange={(value) => setFormData({ ...formData, state: value })} />
             <Input label="CEP" value={formData.zipCode} onChange={(value) => setFormData({ ...formData, zipCode: value })} />
           </div>
-          <Input label="ID da Empresa" value={formData.companyId} onChange={(value) => setFormData({ ...formData, companyId: value })} />
           <Actions onCancel={() => setIsModalOpen(false)} onConfirm={handleSave} label="Salvar" />
         </div>
       </Modal>

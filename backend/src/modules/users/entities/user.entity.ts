@@ -4,7 +4,7 @@ import { ClientEntity } from '../../clients/entities/client.entity';
 @Index(['email'], { unique: true, where: '"deleted_at" IS NULL' })
 @Entity({ name: 'users' })
 export class UserEntity {
-    @DeleteDateColumn({ name: 'deleted_at', select: false })
+    @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz', select: false })
     deletedAt?: Date | null;
 
     @PrimaryGeneratedColumn('uuid')
@@ -83,7 +83,7 @@ export class UserEntity {
     @Column({ name: 'company_id', nullable: false })
     companyId: string;
 
-    @CreateDateColumn({ name: 'created_at' })
+    @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
     createdAt: Date;
 
     // Relacionamentos TypeORM

@@ -5,7 +5,7 @@ export type MovementStatus = 'PENDING' | 'VALIDATED';
 
 @Entity('movements')
 export class MovementEntity {
-  @DeleteDateColumn({ name: 'deleted_at', select: false })
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz', select: false })
   deletedAt?: Date | null;
 
   @PrimaryGeneratedColumn('uuid')
@@ -29,9 +29,9 @@ export class MovementEntity {
   @Column({ name: 'company_id', type: 'uuid' })
   companyId: string;
 
-  @CreateDateColumn({ name: 'created_at' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;
 }

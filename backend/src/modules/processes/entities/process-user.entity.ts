@@ -4,7 +4,7 @@ import { UserEntity } from '../../users/entities/user.entity';
 
 @Entity('process_users')
 export class ProcessUserEntity {
-  @DeleteDateColumn({ name: 'deleted_at', select: false })
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz', select: false })
   deletedAt?: Date | null;
 
   @PrimaryGeneratedColumn('uuid')

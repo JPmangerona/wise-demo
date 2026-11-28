@@ -3,6 +3,8 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModuleOptions, TypeOrmOptionsFactory } from '@nestjs/typeorm';
 
+import { AuditTimestampTimezone1795737600000 } from '../migrations/1795737600000-AuditTimestampTimezone';
+
 @Injectable()
 export class SupabaseConfig implements TypeOrmOptionsFactory {
     constructor(private readonly configService: ConfigService) { }
@@ -13,6 +15,8 @@ export class SupabaseConfig implements TypeOrmOptionsFactory {
             type: 'postgres',
             url: dbUrl,
             autoLoadEntities: true,
+            migrations: [AuditTimestampTimezone1795737600000],
+            migrationsRun: true,
             synchronize: true,
             ssl: { rejectUnauthorized: false },
             extra: {

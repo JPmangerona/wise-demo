@@ -15,7 +15,7 @@ export enum TaskStatus {
 
 @Entity('tasks')
 export class TaskEntity {
-  @DeleteDateColumn({ name: 'deleted_at', select: false })
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz', select: false })
   deletedAt?: Date | null;
 
   @PrimaryGeneratedColumn('uuid')
@@ -42,9 +42,9 @@ export class TaskEntity {
   @Column({ name: 'company_id', type: 'uuid' })
   companyId: string; // The company this task belongs to
 
-  @CreateDateColumn({ name: 'created_at' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;
 }

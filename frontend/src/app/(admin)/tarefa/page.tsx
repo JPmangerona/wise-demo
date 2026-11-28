@@ -201,7 +201,7 @@ export default function Tarefas() {
                 <tr key={task.id} className="hover:bg-slate-50/50 transition-colors">
                   <td className="px-6 py-4">
                     <span className="text-sm font-bold text-slate-900 block">{task.title}</span>
-                    <span className="text-xs text-slate-500">{task.description || task.id}</span>
+                    {task.description && <span className="text-xs text-slate-500">{task.description}</span>}
                   </td>
                   <td className="px-6 py-4">
                     <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${task.priority === 'HIGH' ? 'bg-red-50 text-red-700' : task.priority === 'MEDIUM' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'}`}>

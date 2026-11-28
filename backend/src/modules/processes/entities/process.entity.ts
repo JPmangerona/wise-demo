@@ -10,7 +10,7 @@ export enum ProcessStatus {
 
 @Entity('processes')
 export class ProcessEntity {
-  @DeleteDateColumn({ name: 'deleted_at', select: false })
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz', select: false })
   deletedAt?: Date | null;
 
   @PrimaryGeneratedColumn('uuid')
@@ -46,10 +46,10 @@ export class ProcessEntity {
   @Column({ name: 'company_id', type: 'uuid' })
   companyId: string;
 
-  @CreateDateColumn({ name: 'created_at' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;
 
   // Relacionamento N:M com users via tabela intermediária process_users

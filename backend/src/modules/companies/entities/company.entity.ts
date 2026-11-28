@@ -3,7 +3,7 @@ import { Entity, DeleteDateColumn, Index, Column, PrimaryGeneratedColumn, Create
 @Index(['cnpj'], { unique: true, where: '"deleted_at" IS NULL' })
 @Entity('companies')
 export class CompanyEntity {
-  @DeleteDateColumn({ name: 'deleted_at', select: false })
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz', select: false })
   deletedAt?: Date | null;
 
   @PrimaryGeneratedColumn('uuid')
@@ -21,6 +21,6 @@ export class CompanyEntity {
   @Column({ name: 'phone', type: 'varchar', length: 20, nullable: true })
   phone: string;
 
-  @CreateDateColumn({ name: 'created_at' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 }

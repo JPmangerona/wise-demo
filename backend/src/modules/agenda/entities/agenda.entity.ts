@@ -10,7 +10,7 @@ export enum AgendaCategory {
 
 @Entity('agenda')
 export class AgendaEntity {
-  @DeleteDateColumn({ name: 'deleted_at', select: false })
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz', select: false })
   deletedAt?: Date | null;
 
   @PrimaryGeneratedColumn('uuid')
@@ -46,9 +46,9 @@ export class AgendaEntity {
   @Column({ name: 'company_id', type: 'uuid' })
   companyId: string; // Para isolamento Multi-Tenant
 
-  @CreateDateColumn({ name: 'created_at' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn({ name: 'updated_at' })
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;
 }

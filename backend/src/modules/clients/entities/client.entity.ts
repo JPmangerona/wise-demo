@@ -3,7 +3,7 @@ import { UserEntity } from '../../users/entities/user.entity';
 
 @Entity({ name: 'contacts' })
 export class ClientEntity {
-    @DeleteDateColumn({ name: 'deleted_at', select: false })
+    @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz', select: false })
     deletedAt?: Date | null;
 
     @PrimaryGeneratedColumn('uuid')
@@ -63,7 +63,7 @@ export class ClientEntity {
     @Column({ name: 'can_access', default: false })
     canAccess: boolean;
 
-    @CreateDateColumn({ name: 'created_at' })
+    @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
     createdAt: Date;
 
     // Relacionamentos TypeORM
