@@ -1,4 +1,4 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, DeleteDateColumn, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 
 export enum AgendaCategory {
   MEETING = 'MEETING',
@@ -10,6 +10,9 @@ export enum AgendaCategory {
 
 @Entity('agenda')
 export class AgendaEntity {
+  @DeleteDateColumn({ name: 'deleted_at', select: false })
+  deletedAt?: Date | null;
+
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

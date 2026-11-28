@@ -1,15 +1,19 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, OneToMany } from 'typeorm';
+import { Entity, DeleteDateColumn, Index, Column, PrimaryGeneratedColumn, CreateDateColumn, OneToMany } from 'typeorm';
 import { ClientEntity } from '../../clients/entities/client.entity';
 
+@Index(['email'], { unique: true, where: '"deleted_at" IS NULL' })
 @Entity({ name: 'users' })
 export class UserEntity {
+    @DeleteDateColumn({ name: 'deleted_at', select: false })
+    deletedAt?: Date | null;
+
     @PrimaryGeneratedColumn('uuid')
     id: string;
 
     @Column({ name: 'name', length: 100, nullable: false })
     name: string;
 
-    @Column({ name: 'email', length: 70, nullable: false, unique: true })
+    @Column({ name: 'email', length: 70, nullable: false })
     email: string;
 
     @Column({ name: 'password_hash', length: 255, nullable: false })

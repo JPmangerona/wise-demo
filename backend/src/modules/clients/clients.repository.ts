@@ -58,6 +58,6 @@ export class ClientsRepository {
 
     async remove(id: string): Promise<void> {
         const client = await this.findById(id);
-        await this.repository.remove(client);
+        await this.repository.softRemove(client);
     }
 }

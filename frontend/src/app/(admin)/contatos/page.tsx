@@ -389,7 +389,7 @@ export default function ClientesPage() {
 
       <Modal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} title={`Excluir ${formData.contactType}`}>
         <div className="space-y-4">
-          <p className="text-slate-600">Tem certeza que deseja excluir este contato? Esta ação não pode ser desfeita.</p>
+          <p className="text-slate-600">Deseja excluir este contato da lista de contatos?</p>
           <ModalActions onCancel={() => setIsDeleteModalOpen(false)} onConfirm={handleDelete} confirmLabel="Excluir" destructive />
         </div>
       </Modal>

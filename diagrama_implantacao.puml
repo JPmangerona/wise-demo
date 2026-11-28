@@ -1,0 +1,46 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam node {
+    BackgroundColor #FFFEE0
+    BorderColor #333333
+}
+skinparam artifact {
+    BackgroundColor #FFFFFF
+    BorderColor #333333
+}
+skinparam database {
+    BackgroundColor #FFFEE0
+    BorderColor #333333
+}
+
+node "<<device>>\nComputador do Usuário" as client {
+    node "<<browserEnvironment>>\nNavegador Web" as browser {
+        artifact "<<artifact>>\nFrontend React / Next.js\n(Web UI / SPA)" as react_art
+    }
+}
+
+node "<<device>>\nServidor de Aplicação (Railway)" as app_server {
+    node "<<executionEnvironment>>\nSistema Operacional Linux" as os_node {
+        node "<<executionEnvironment>>\nRuntime Node.js 20.x" as node_runtime {
+            artifact "<<artifact>>\nBackend TypeScript (NestJS)\n(REST API v1 / TypeORM / JWT)" as nest_art
+        }
+    }
+}
+
+node "<<device>>\nServidor de Banco de Dados" as db_server {
+    database "<<database>>\nSGBD PostgreSQL (Supabase)" as pg_db
+}
+
+node "<<device>>\nAPIs Externas / Tribunais" as external_apis {
+    node "<<service>>\nAPI DataJud (CNJ)" as datajud
+    node "<<service>>\nAPI Infosimples" as infosimples
+    node "<<service>>\nAPI ViaCEP" as viacep
+}
+
+client -right- app_server : "<<protocolo HTTPS>>"
+app_server -down- db_server : "<<protocolo TCP/IP>>\n(Porta 5432 / SSL)"
+app_server -right- external_apis : "<<protocolo HTTPS>>"
+
+@enduml
+

@@ -58,6 +58,6 @@ export class FinancialEntity {
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
 
-  @DeleteDateColumn({ name: 'deleted_at', nullable: true })
+  @DeleteDateColumn({ name: 'deleted_at', nullable: true, select: false })
   deletedAt?: Date | null;
 }

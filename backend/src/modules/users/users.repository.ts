@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
+import { ProcessUserEntity } from '../processes/entities/process-user.entity';
 import { UserEntity } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -17,6 +18,10 @@ export class UsersRepository {
             return this.repository.find({ where: { companyId } });
         }
         return this.repository.find();
+    }
+
+    async isActive(id: string): Promise<boolean> {
+        return this.repository.existsBy({ id, isActive: true });
     }
 
     async findByEmail(email: string): Promise<UserEntity | null> {
@@ -70,7 +75,10 @@ export class UsersRepository {
     }
 
     async remove(id: string): Promise<void> {
-        const user = await this.findById(id);
-        await this.repository.remove(user);
+        await this.repository.manager.transaction(async manager => {
+            const result = await manager.softDelete(UserEntity, { id, deletedAt: IsNull() });
+            if (!result.affected) throw new NotFoundException('Usuário não encontrado');
+            await manager.softDelete(ProcessUserEntity, { userId: id, deletedAt: IsNull() });
+        });
     }
 }

@@ -1,14 +1,18 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn } from 'typeorm';
+import { Entity, DeleteDateColumn, Index, Column, PrimaryGeneratedColumn, CreateDateColumn } from 'typeorm';
 
+@Index(['cnpj'], { unique: true, where: '"deleted_at" IS NULL' })
 @Entity('companies')
 export class CompanyEntity {
+  @DeleteDateColumn({ name: 'deleted_at', select: false })
+  deletedAt?: Date | null;
+
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column({ name: 'name', type: 'varchar', length: 150 })
   name: string;
 
-  @Column({ name: 'cnpj', type: 'varchar', length: 20, nullable: true, unique: true })
+  @Column({ name: 'cnpj', type: 'varchar', length: 20, nullable: true })
   cnpj: string;
 
   @Column({ name: 'email', type: 'varchar', length: 100, nullable: true })

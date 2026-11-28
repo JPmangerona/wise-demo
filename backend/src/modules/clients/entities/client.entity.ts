@@ -1,8 +1,11 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, DeleteDateColumn, Column, PrimaryGeneratedColumn, CreateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
 import { UserEntity } from '../../users/entities/user.entity';
 
 @Entity({ name: 'contacts' })
 export class ClientEntity {
+    @DeleteDateColumn({ name: 'deleted_at', select: false })
+    deletedAt?: Date | null;
+
     @PrimaryGeneratedColumn('uuid')
     id: string;
 

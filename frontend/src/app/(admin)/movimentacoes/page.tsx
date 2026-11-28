@@ -1167,7 +1167,7 @@ export default function Movimentacoes() {
       >
         <div className="space-y-4">
           <p className="text-slate-600 text-sm">
-            Deseja realmente remover esta movimentação? Esta ação não poderá ser desfeita.
+            Deseja excluir esta movimentação do processo?
           </p>
           <div className="pt-4 flex justify-end gap-3 border-t border-slate-100 mt-6">
             <button

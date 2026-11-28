@@ -48,6 +48,6 @@ export class AgendaRepository {
 
     async remove(id: string): Promise<void> {
         const agenda = await this.findById(id);
-        await this.repository.remove(agenda);
+        await this.repository.softRemove(agenda);
     }
 }

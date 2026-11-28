@@ -77,6 +77,8 @@ app.setGlobalPrefix('api/v1');
 
 ### 4.3 Banco de Dados
 
+- Todas as entidades usam exclusão lógica pelo campo `deleted_at`. As consultas padrão retornam apenas registros ativos. Excluir um processo também marca suas movimentações e seus vínculos com responsáveis. Excluir um usuário marca seus vínculos com processos.
+
 - **PostgreSQL** hospedado no Supabase (apenas como infra de banco — sem SDK do Supabase)
 - Comunicação via **TypeORM** (`@nestjs/typeorm`)
 - Acesso a dados **exclusivamente** via Repository

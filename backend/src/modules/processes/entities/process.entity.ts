@@ -1,4 +1,4 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, OneToMany } from 'typeorm';
+import { Entity, DeleteDateColumn, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, OneToMany } from 'typeorm';
 import { ProcessUserEntity } from './process-user.entity';
 
 export enum ProcessStatus {
@@ -10,6 +10,9 @@ export enum ProcessStatus {
 
 @Entity('processes')
 export class ProcessEntity {
+  @DeleteDateColumn({ name: 'deleted_at', select: false })
+  deletedAt?: Date | null;
+
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

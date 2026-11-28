@@ -1,9 +1,12 @@
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, DeleteDateColumn, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
 import { ProcessEntity } from './process.entity';
 import { UserEntity } from '../../users/entities/user.entity';
 
 @Entity('process_users')
 export class ProcessUserEntity {
+  @DeleteDateColumn({ name: 'deleted_at', select: false })
+  deletedAt?: Date | null;
+
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

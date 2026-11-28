@@ -1,10 +1,13 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, DeleteDateColumn, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 
 export type MovementOrigin = 'MANUAL' | 'API_TRIBUNAL' | 'API_INFOSIMPLES' | 'API_DATAJUD';
 export type MovementStatus = 'PENDING' | 'VALIDATED';
 
 @Entity('movements')
 export class MovementEntity {
+  @DeleteDateColumn({ name: 'deleted_at', select: false })
+  deletedAt?: Date | null;
+
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

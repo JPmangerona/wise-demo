@@ -264,7 +264,7 @@ export default function Usuarios() {
 
       <Modal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} title="Excluir Usuário">
         <div className="space-y-4">
-          <p className="text-slate-600">Tem certeza que deseja remover o acesso deste usuário? Esta ação não pode ser desfeita.</p>
+          <p className="text-slate-600">Deseja remover o acesso deste usuário? Ele perderá o acesso ao sistema e seus vínculos com processos.</p>
           <Actions onCancel={() => setIsDeleteModalOpen(false)} onConfirm={handleDelete} label="Excluir" destructive />
         </div>
       </Modal>

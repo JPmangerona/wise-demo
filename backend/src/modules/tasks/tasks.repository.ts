@@ -44,6 +44,6 @@ export class TasksRepository {
 
     async remove(id: string): Promise<void> {
         const task = await this.findById(id);
-        await this.repository.remove(task);
+        await this.repository.softRemove(task);
     }
 }

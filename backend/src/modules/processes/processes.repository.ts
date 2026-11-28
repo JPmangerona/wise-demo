@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, FindOptionsWhere, In } from 'typeorm';
+import { Repository, FindOptionsWhere, In, IsNull, EntityManager } from 'typeorm';
 import { ProcessEntity } from './entities/process.entity';
+import { UserEntity } from '../users/entities/user.entity';
 import { ProcessUserEntity } from './entities/process-user.entity';
 import { MovementEntity } from './entities/movement.entity';
 import { CreateProcessDto } from './dto/create-process.dto';
@@ -12,8 +13,6 @@ export class ProcessesRepository {
   constructor(
     @InjectRepository(ProcessEntity)
     private readonly repository: Repository<ProcessEntity>,
-    @InjectRepository(ProcessUserEntity)
-    private readonly processUserRepository: Repository<ProcessUserEntity>,
     @InjectRepository(MovementEntity)
     private readonly movementRepository: Repository<MovementEntity>,
   ) {}
@@ -42,65 +41,55 @@ export class ProcessesRepository {
   ): Promise<ProcessEntity> {
     const { userIds, clientId, ...processData } = dto;
 
-    // 1. Cria o processo
-    const process = this.repository.create({
-      ...processData,
-      companyId,
-      createdById,
-      clientId: clientId || undefined,
+    const id = await this.repository.manager.transaction(async manager => {
+      const process = manager.create(ProcessEntity, {
+        ...processData, companyId, createdById, clientId: clientId || undefined,
+      });
+      await manager.save(process);
+      await this.addUsers(manager, process, userIds || []);
+      return process.id;
     });
-    const savedProcess = await this.repository.save(process);
+    return this.findById(id);
+  }
 
-    // 2. Se foram informados IDs de usuários, cria os vínculos na tabela intermediária
-    if (userIds && userIds.length > 0) {
-      const processUsers = userIds.map(userId =>
-        this.processUserRepository.create({
-          processId: savedProcess.id,
-          userId,
-        }),
-      );
-      await this.processUserRepository.save(processUsers);
-    }
-
-    // 3. Retorna o processo com os vínculos populados
-    return this.findById(savedProcess.id);
+  private async addUsers(manager: EntityManager, process: ProcessEntity, userIds: string[]) {
+    const ids = [...new Set(userIds)];
+    if (!ids.length) return;
+    const users = await manager.find(UserEntity, {
+      select: { id: true },
+      where: { id: In(ids), companyId: process.companyId },
+      order: { id: 'ASC' },
+      lock: { mode: 'pessimistic_read' },
+    });
+    if (users.length !== ids.length) throw new NotFoundException('Responsável não encontrado');
+    await manager.insert(ProcessUserEntity, users.map(user => ({ processId: process.id, userId: user.id })));
   }
 
   async update(id: string, dto: UpdateProcessDto): Promise<ProcessEntity> {
-    const process = await this.findById(id);
-    const { userIds, clientId, ...processData } = dto;
-
-    // 1. Atualiza os campos do processo (incluindo clientId)
-    Object.assign(process, processData);
-    if (clientId !== undefined) process.clientId = clientId;
-    await this.repository.save(process);
-
-    // 2. Se o array de userIds foi informado, substitui todos os vínculos
-    if (userIds !== undefined) {
-      // Remove os vínculos antigos
-      await this.processUserRepository.delete({ processId: id });
-
-      // Cria os novos vínculos
-      if (userIds.length > 0) {
-        const processUsers = userIds.map(userId =>
-          this.processUserRepository.create({
-            processId: id,
-            userId,
-          }),
-        );
-        await this.processUserRepository.save(processUsers);
+    const { userIds, ...processData } = dto;
+    await this.repository.manager.transaction(async manager => {
+      const process = await manager.findOne(ProcessEntity, {
+        where: { id }, lock: { mode: 'pessimistic_write' },
+      });
+      if (!process) throw new NotFoundException('Processo não encontrado');
+      Object.assign(process, processData);
+      await manager.save(process);
+      if (userIds !== undefined) {
+        await manager.softDelete(ProcessUserEntity, { processId: id, deletedAt: IsNull() });
+        await this.addUsers(manager, process, userIds || []);
       }
-    }
-
+    });
     return this.findById(id);
   }
 
   async remove(id: string): Promise<void> {
-    const process = await this.findById(id);
-    // Remover movimentações do processo antes de removê-lo
-    await this.movementRepository.delete({ processId: id });
-    // Os registros em process_users são removidos automaticamente (onDelete: CASCADE)
-    await this.repository.remove(process);
+    await this.repository.manager.transaction(async manager => {
+      const result = await manager.softDelete(ProcessEntity, { id, deletedAt: IsNull() });
+      if (!result.affected) throw new NotFoundException('Processo não encontrado');
+      const related = { processId: id, deletedAt: IsNull() };
+      await manager.softDelete(MovementEntity, related);
+      await manager.softDelete(ProcessUserEntity, related);
+    });
   }
 
   async findMovementsByProcessIds(processIds: string[]): Promise<MovementEntity[]> {
@@ -115,13 +104,19 @@ export class ProcessesRepository {
     dto: { processId: string; date: string; origin: string; description: string; status?: string },
     companyId: string,
   ): Promise<MovementEntity> {
-    const movement = this.movementRepository.create({
-      ...dto,
-      companyId,
-      status: (dto.status || 'PENDING') as any,
-      origin: (dto.origin || 'MANUAL').toUpperCase() as any,
+    return this.repository.manager.transaction(async manager => {
+      const process = await manager.findOne(ProcessEntity, {
+        select: { id: true }, where: { id: dto.processId, companyId }, lock: { mode: 'pessimistic_read' },
+      });
+      if (!process) throw new NotFoundException('Processo não encontrado');
+      const movement = manager.create(MovementEntity, {
+        ...dto,
+        companyId,
+        status: (dto.status || 'PENDING') as any,
+        origin: (dto.origin || 'MANUAL').toUpperCase() as any,
+      });
+      return manager.save(movement);
     });
-    return this.movementRepository.save(movement);
   }
 
   async validateMovement(id: string, companyId: string): Promise<MovementEntity> {
@@ -133,12 +128,12 @@ export class ProcessesRepository {
 
   async validateMovements(ids: string[], companyId: string): Promise<void> {
     if (ids.length === 0) return;
-    await this.movementRepository.update({ id: In(ids), companyId }, { status: 'VALIDATED' });
+    await this.movementRepository.update({ id: In(ids), companyId, deletedAt: IsNull() }, { status: 'VALIDATED' });
   }
 
   async removeMovement(id: string, companyId: string): Promise<void> {
     const movement = await this.movementRepository.findOne({ where: { id, companyId } });
     if (!movement) throw new NotFoundException('Movimentação não encontrada');
-    await this.movementRepository.remove(movement);
+    await this.movementRepository.softRemove(movement);
   }
 }

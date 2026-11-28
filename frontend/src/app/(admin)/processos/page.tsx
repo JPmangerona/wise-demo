@@ -776,7 +776,7 @@ export default function ProcessosPage() {
       {/* ---- Modal Excluir Processo ---- */}
       <Modal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} title="Excluir Processo">
         <div className="space-y-4">
-          <p className="text-slate-600">Deseja mesmo apagar este processo? Esta ação não poderá ser desfeita.</p>
+          <p className="text-slate-600">Deseja excluir este processo? Suas movimentações e vínculos com responsáveis também serão excluídos.</p>
           <Actions onCancel={() => setIsDeleteModalOpen(false)} onConfirm={handleDelete} label="Excluir Processo" destructive />
         </div>
       </Modal>
