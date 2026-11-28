@@ -31,8 +31,38 @@ export class AuditTimestampTimezone1795737600000 implements MigrationInterface {
       ORDER BY table_name
     `, [sourceType, targetType]);
 
+    // A view legada clients expõe contacts.created_at como timestamp UTC.
+    // CREATE OR REPLACE preserva o objeto, seus privilégios e as views dependentes.
+    const [view] = await queryRunner.query(`
+      SELECT pg_get_viewdef(v.oid, false) AS definition,
+             format('%I.%I', n.nspname, v.relname) AS name
+      FROM pg_class v JOIN pg_namespace n ON n.oid = v.relnamespace
+      WHERE n.nspname = current_schema() AND v.relname = 'clients' AND v.relkind = 'v'
+        AND EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_schema = current_schema() AND table_name = 'contacts'
+            AND column_name = 'created_at' AND data_type = $1
+        )
+    `, [sourceType]);
+    let restoredDefinition: string | undefined;
+    if (view) {
+      const field = targetType === 'timestamptz'
+        ? /^(\s*)(?:contacts\.)?created_at,/m
+        : /^(\s*)\(?(?:contacts\.)?created_at AT TIME ZONE 'UTC'(?:::text)?\)? AS created_at,/m;
+      if (!field.test(view.definition)) {
+        throw new Error('Definição inesperada de clients.created_at. Confira a view antes de migrar.');
+      }
+      const temporary = view.definition.replace(field, '$1NULL::timestamp AS created_at,');
+      restoredDefinition = view.definition.replace(field, targetType === 'timestamptz'
+        ? "$1contacts.created_at AT TIME ZONE 'UTC' AS created_at,"
+        : '$1contacts.created_at,');
+      await queryRunner.query(`CREATE OR REPLACE VIEW ${view.name} AS ${temporary}`);
+    }
     for (const { ddl } of statements) {
       await queryRunner.query(ddl);
+    }
+    if (restoredDefinition) {
+      await queryRunner.query(`CREATE OR REPLACE VIEW ${view.name} AS ${restoredDefinition}`);
     }
   }
 }
